@@ -17,4 +17,4 @@ export {
 	type SessionStatus,
 } from "./session-provider";
 
-export { SessionExpiredError, withFreshToken } from "./token-store";
+export { getFreshAccessTokenSync, SessionExpiredError, withFreshToken } from "./token-store";

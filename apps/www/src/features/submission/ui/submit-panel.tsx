@@ -5,7 +5,9 @@ import { useFormatter, useTranslations } from "next-intl";
 import { submissionsApi, type LanguageDto } from "@binary/api";
 import { Button, Panel } from "@binary/ui";
 import { useSession, withFreshToken } from "@binary/session";
+import { markLocalDraftSynced, readLocalDrafts } from "../local-drafts";
 import { readPreferredLanguage, savePreferredLanguage } from "../preferred-language";
+import { chooseRestore, resolveDraft, useDraftAutosave, type ResolvedDraft } from "../use-draft-autosave";
 import { useSubmission } from "../use-submission";
 import { AcceptedBurst } from "./accepted-burst";
 import { CodeEditor } from "./code-editor";
@@ -65,8 +67,9 @@ export function SubmitPanel({
 }) {
 	const t = useTranslations("submission");
 	const format = useFormatter();
-	const { status: sessionStatus } = useSession();
+	const { status: sessionStatus, user } = useSession();
 	const { state, submit, run } = useSubmission(slug);
+	const autosave = useDraftAutosave({ slug, problemId, userId: user?.id ?? null });
 
 	const [language, setLanguage] = useState(languages[0]?.code ?? "");
 	const [code, setCode] = useState("");
@@ -88,7 +91,9 @@ export function SubmitPanel({
 	 * joyning qayta render bo'lishi shart emas.
 	 */
 	const touched = useRef(false);
-	const [restoredAt, setRestoredAt] = useState<number | null>(null);
+	const [restored, setRestored] = useState<{ at: number; source: "draft" | "submission" } | null>(
+		null,
+	);
 
 	// Yakuniy verdikt kelganda tarixni qayta yuklash uchun hisoblagich.
 	const [historyKey, setHistoryKey] = useState(0);
@@ -153,54 +158,105 @@ export function SubmitPanel({
 	}, [state]);
 
 	/*
-	 * Oxirgi yechim muharrirga tiklanadi.
+	 * Sahifa ochilganda muharrirga eng yangi kod tiklanadi.
 	 *
-	 * Sabab amaliy: odam masalaga qaytganda ko'pincha o'z kodini davom
-	 * ettiradi yoki uni qayta ko'radi — bo'sh muharrir esa uni
-	 * yozganini boshqa joydan qidirishga majbur qiladi.
+	 * Uch manba: brauzerdagi qoralama (refresh'dan keyin darhol bor),
+	 * serverdagi qoralama (boshqa qurilma) va oxirgi yuborilgan yechim
+	 * (autosave'dan oldingi tarix). Qaysi biri g'olib — `chooseRestore`.
 	 *
-	 * Ikkita so'rov: ro'yxat oxirgi yechimning id'sini beradi, kodning
-	 * O'ZI esa faqat tafsilotda keladi (`source_code` ro'yxatda ataylab
-	 * yo'q — u kilobaytlab matn va ro'yxatga kerak emas). Buni bitta
-	 * so'rovga aylantirish uchun backendga yangi endpoint kerak
-	 * bo'lardi; ikkita so'rov faqat sahifa ochilganda va faqat
-	 * kirgan foydalanuvchi uchun ketadi.
+	 * Brauzerdagi qoralama tarmoqni KUTMASDAN qo'yiladi: refresh'dan
+	 * keyin kod bir lahza ham yo'qolib qolmasin. Server javobi kelgach,
+	 * u yangiroq narsa topsa almashtiradi — agar odam hali yozishni
+	 * boshlamagan bo'lsa.
 	 *
 	 * Til ham tiklanadi: Python kodini C++ muharririda ochish uni
 	 * darrov "ishlamaydigan" qilib ko'rsatardi.
 	 */
+	const userId = user?.id ?? null;
 	useEffect(() => {
-		if (sessionStatus !== "authenticated") return;
+		if (sessionStatus !== "authenticated" || userId === null) return;
 
 		let cancelled = false;
 
-		void withFreshToken(async (token) => {
-			const list = await submissionsApi.listSubmissions(
-				{ problemId, perPage: 1 },
-				{ token },
-			);
+		const local = readLocalDrafts(userId, problemId);
+		const localOnly = new Map<string, ResolvedDraft>();
+		for (const [code, draft] of local) {
+			if (!languages.some((item) => item.code === code)) continue;
+			const resolved = resolveDraft(draft, undefined);
+			if (resolved !== null) localOnly.set(code, resolved);
+		}
+
+		let shown: string | null = null;
+		const apply = (choice: ReturnType<typeof chooseRestore>) => {
+			if (choice === null || touched.current) return;
+			if (shown === choice.code) return;
+			shown = choice.code;
+			setCode(choice.code);
+			setLanguage(choice.language);
+			setRestored({ at: choice.at, source: choice.source });
+		};
+		apply(chooseRestore(localOnly, null));
+
+		/*
+		 * Ikkala so'rov parallel; biri yiqilsa ikkinchisi baribir
+		 * ishlatiladi. Qoralama endpointi yo'q bo'lsa (backend hali
+		 * yangilanmagan) ham sahifa avvalgidek oxirgi yechimni tiklaydi.
+		 */
+		const draftsRequest = withFreshToken((token) => submissionsApi.listDrafts(slug, { token }));
+		const lastRequest = withFreshToken(async (token) => {
+			const list = await submissionsApi.listSubmissions({ problemId, perPage: 1 }, { token });
 			const last = list.submissions[0];
 			if (last === undefined) return null;
 			return submissionsApi.getSubmission(last.id, { token });
-		})
-			.then((detail) => {
-				if (cancelled || detail === null) return;
-				if (touched.current) return;
-				if (!detail.source_code) return;
+		});
 
-				setCode(detail.source_code);
-				setLanguage(detail.language.code);
-				setRestoredAt(detail.created_at);
-			})
-			.catch(() => {
-				// Jim yutiladi: tiklash — qulaylik, uning ishlamasligi
-				// yechim yuborishga xalaqit bermaydi.
-			});
+		void Promise.allSettled([draftsRequest, lastRequest]).then(([draftsResult, lastResult]) => {
+			if (cancelled) return;
+
+			const server = draftsResult.status === "fulfilled" ? draftsResult.value.drafts : [];
+			autosave.rememberServer(server);
+
+			const resolved = new Map<string, ResolvedDraft>();
+			const codes = new Set([...local.keys(), ...server.map((draft) => draft.language.code)]);
+			for (const code of codes) {
+				if (!languages.some((item) => item.code === code)) continue;
+				const remote = server.find((draft) => draft.language.code === code);
+				const stored = local.get(code);
+				// Yopilishda `keepalive` bilan yetib borgan, lekin javobini
+				// sahifa ko'rmay qolgan kod: serverda bor, belgisi yo'q.
+				if (stored && !stored.synced && remote?.source_code === stored.code) {
+					markLocalDraftSynced(userId, problemId, code, stored.code, remote.updated_at);
+				}
+				const draft = resolveDraft(
+					local.get(code) ?? null,
+					remote ? { code: remote.source_code, at: remote.updated_at } : undefined,
+				);
+				if (draft === null) continue;
+				resolved.set(code, draft);
+				// Brauzerda qolib ketgan (yopilishda yetib bormagan) kod serverga.
+				if (draft.needsPush && draftsResult.status === "fulfilled") autosave.push(code, draft.code);
+			}
+
+			const detail = lastResult.status === "fulfilled" ? lastResult.value : null;
+			apply(
+				chooseRestore(
+					resolved,
+					detail?.source_code
+						? {
+								language: detail.language.code,
+								code: detail.source_code,
+								createdAt: detail.created_at,
+							}
+						: null,
+				),
+			);
+		});
 
 		return () => {
 			cancelled = true;
 		};
-	}, [problemId, sessionStatus]);
+		// `autosave` metodlari barqaror; `languages` server props'dan keladi.
+	}, [problemId, sessionStatus, slug, userId]);
 
 	const busy = state.phase === "submitting" || state.phase === "watching";
 
@@ -255,7 +311,17 @@ export function SubmitPanel({
 				<select
 					value={language}
 					onChange={(event) => {
-						setLanguage(event.target.value);
+						const next = event.target.value;
+						/*
+						 * Har til o'z qoralamasiga ega: avvalgi tildagi kod
+						 * darhol saqlanadi, yangi tilda qoralama bo'lsa u
+						 * ochiladi. Bo'lmasa muharrirdagi kod qoladi — odam
+						 * uni boshqa tilga ko'chirmoqchi bo'lishi mumkin.
+						 */
+						autosave.flush();
+						const draft = autosave.draftFor(next);
+						if (draft !== null && draft.code !== "") setCode(draft.code);
+						setLanguage(next);
 						// Faqat qo'lda tanlov eslab qolinadi: tarixdan tiklangan
 						// yechimning tili — bu bir martalik holat, odamning tanlovi emas.
 						savePreferredLanguage(event.target.value);
@@ -279,6 +345,7 @@ export function SubmitPanel({
 					onChange={(next) => {
 						touched.current = true;
 						setCode(next);
+						autosave.schedule(language, next);
 					}}
 					language={language}
 					disabled={busy}
@@ -292,18 +359,39 @@ export function SubmitPanel({
 			 * yozganini o'ylab qolardi. Yozishni boshlagach yo'qoladi —
 			 * o'shanda bu ma'lumot eskiradi.
 			 */}
-			{restoredAt !== null && !touched.current && (
-				<p className="text-[12.5px] text-fg-muted">
-					{t("restoredFrom", {
-						date: format.dateTime(new Date(restoredAt * 1000), {
-							day: "2-digit",
-							month: "2-digit",
-							hour: "2-digit",
-							minute: "2-digit",
-						}),
-					})}
-				</p>
-			)}
+			<div className="flex min-h-[18px] items-center gap-3 text-[12.5px] text-fg-muted">
+				{restored !== null && !touched.current && (
+					<p>
+						{t(restored.source === "draft" ? "restoredDraft" : "restoredFrom", {
+							date: format.dateTime(new Date(restored.at), {
+								day: "2-digit",
+								month: "2-digit",
+								hour: "2-digit",
+								minute: "2-digit",
+							}),
+						})}
+					</p>
+				)}
+				{/*
+				 * Saqlanganini ko'rsatish — faqat odam yozgandan keyin:
+				 * tiklangan kod allaqachon saqlangan, va "Saqlandi" uni
+				 * hech narsa qilmasdan ko'rsatsa chalg'itardi.
+				 */}
+				{autosave.status !== "idle" && (
+					<p
+						className={`ml-auto ${autosave.status === "failed" ? "text-danger" : ""}`}
+						aria-live="polite"
+					>
+						{t(
+							autosave.status === "saved"
+								? "autosaveSaved"
+								: autosave.status === "localOnly"
+									? "autosaveLocalOnly"
+									: "autosaveFailed",
+						)}
+					</p>
+				)}
+			</div>
 
 			{errorMessage && (
 				<p role="alert" className="text-sm text-danger">
@@ -333,7 +421,9 @@ export function SubmitPanel({
 						onClick={() => {
 							// `undefined` va bo'sh SATR farqli: birinchisi
 							// "namunalar bo'yicha", ikkinchisi "kirishsiz ishga tushir".
-							if (validate()) void run(language, code, useCustom ? cases : undefined);
+							if (!validate()) return;
+							autosave.flush();
+							void run(language, code, useCustom ? cases : undefined);
 						}}
 						disabled={busy}
 					>
@@ -344,7 +434,9 @@ export function SubmitPanel({
 						type="button"
 						size="sm"
 						onClick={() => {
-							if (validate()) void submit(language, code);
+							if (!validate()) return;
+							autosave.flush();
+							void submit(language, code);
 						}}
 						disabled={busy}
 					>
@@ -486,7 +578,8 @@ export function SubmitPanel({
 						touched.current = true;
 						setCode(next);
 						setLanguage(languageCode);
-						setRestoredAt(null);
+						setRestored(null);
+						autosave.schedule(languageCode, next);
 					}}
 				/>
 			)}

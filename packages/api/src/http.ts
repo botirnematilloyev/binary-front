@@ -84,6 +84,14 @@ export interface RequestOptions {
 	 */
 	cache?: RequestCache;
 	signal?: AbortSignal;
+	/**
+	 * Sahifa yopilayotganda ham so'rov yetib borsin (`pagehide`).
+	 *
+	 * Brauzer bunday so'rovlar tanasini jami ~64 KB bilan cheklaydi va
+	 * oshsa `fetch` darhol xato tashlaydi — shuning uchun faqat
+	 * "yetib bormasa ham hech narsa yo'qolmaydi" degan joyda ishlatiladi.
+	 */
+	keepalive?: boolean;
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -112,7 +120,7 @@ export async function request<T>(
 	schema: z.ZodType<T>,
 	options: RequestOptions = {},
 ): Promise<T> {
-	const { method = "GET", body, token, revalidate, cache, signal } = options;
+	const { method = "GET", body, token, revalidate, cache, signal, keepalive } = options;
 
 	const headers: Record<string, string> = { Accept: "application/json" };
 	if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -132,6 +140,7 @@ export async function request<T>(
 			...(body !== undefined ? { body: JSON.stringify(body) } : {}),
 			...(revalidate === undefined ? {} : { next: { revalidate } }),
 			...(cache === undefined ? {} : { cache }),
+			...(keepalive ? { keepalive } : {}),
 		});
 	} catch (cause) {
 		throw new ApiTransportError(path, cause);

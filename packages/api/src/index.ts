@@ -67,6 +67,7 @@ export type {
 
 export type {
 	ActivityDto,
+	DraftDto,
 	LanguageDto,
 	StatsDto,
 	SubmissionDto,

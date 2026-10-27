@@ -62,6 +62,19 @@ export function getAccessToken(): string | null {
 	return tokens?.accessToken ?? null;
 }
 
+/**
+ * Muddati o'tmagan access token — SINXRON, yangilamasdan.
+ *
+ * Faqat sahifa yopilayotgan lahza uchun (`pagehide`): u yerda kutib
+ * bo'lmaydi, ya'ni `getValidAccessToken` dagi yangilash so'rovi
+ * tugamasdan sahifa yo'qoladi. Token eskirgan bo'lsa `null` — chaqiruvchi
+ * so'rovni shunchaki yubormaydi.
+ */
+export function getFreshAccessTokenSync(): string | null {
+	if (tokens && tokens.expiresAt * 1000 > Date.now()) return tokens.accessToken;
+	return null;
+}
+
 /** Sessiya tugagan va qayta login kerak. */
 export class SessionExpiredError extends Error {
 	constructor() {

@@ -168,6 +168,39 @@ export function listSubmissions(
 	);
 }
 
+// ---- qoralamalar (autosave) ----
+
+export const draftSchema = z.object({
+	language: languageSchema,
+	source_code: z.string(),
+	/** Unix sekund, server soati bilan. */
+	updated_at: z.number().int(),
+});
+
+export type DraftDto = z.infer<typeof draftSchema>;
+
+/** Masaladagi hamma tillar bo'yicha qoralamalar, eng yangisi birinchi. */
+export function listDrafts(slug: string, options: RequestOptions & { token: string }) {
+	return request(
+		`/problems/${encodeURIComponent(slug)}/draft`,
+		z.object({ drafts: z.array(draftSchema) }),
+		{ cache: "no-store", ...options },
+	);
+}
+
+/** PUT: takrorlash xavfsiz — bir xil kod ikki marta kelsa ham zarari yo'q. */
+export function saveDraft(
+	slug: string,
+	input: { language: string; sourceCode: string },
+	options: RequestOptions & { token: string },
+) {
+	return request(`/problems/${encodeURIComponent(slug)}/draft`, draftSchema, {
+		...options,
+		method: "PUT",
+		body: { language: input.language, source_code: input.sourceCode },
+	});
+}
+
 // ---- profil ----
 
 export const statsSchema = z.object({
