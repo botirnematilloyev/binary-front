@@ -266,6 +266,12 @@
     "problems": "{solved}/{total} problems",
     "empty": "This subject has no topics yet."
   },
+  "winter": {
+    "snowOff": "Turn off snow",
+    "snowOn": "Turn on snow",
+    "musicOff": "Turn off music",
+    "musicOn": "Turn on music"
+  },
   "theme": {
     "label": "Theme",
     "light": "Light"

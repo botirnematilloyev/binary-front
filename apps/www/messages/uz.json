@@ -266,6 +266,12 @@
     "problems": "{solved}/{total} masala",
     "empty": "Bu fanda hali mavzular yo'q."
   },
+  "winter": {
+    "snowOff": "Qorni o'chirish",
+    "snowOn": "Qorni yoqish",
+    "musicOff": "Musiqani o'chirish",
+    "musicOn": "Musiqani yoqish"
+  },
   "theme": {
     "label": "Mavzu",
     "light": "Kunduzgi"

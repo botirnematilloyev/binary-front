@@ -109,6 +109,18 @@
 	}
 }
 
+/* Qish tugmalaridagi girlyanda chiroqlari navbat bilan xiralashadi. */
+.bnry-bulb {
+	filter: drop-shadow(0 0 1.5px currentColor);
+	animation: bnry-bulb 2.4s ease-in-out infinite;
+}
+
+@keyframes bnry-bulb {
+	50% {
+		opacity: 0.4;
+	}
+}
+
 /*
  * Harakatni kamaytirish so'ralgan bo'lsa (`prefers-reduced-motion`),
  * animatsiya to'xtaydi va faqat birinchi raqam ko'rinadi. Loader
@@ -116,6 +128,7 @@
  * harakatda emas.
  */
 @media (prefers-reduced-motion: reduce) {
+	.bnry-bulb,
 	.bnry-sweep,
 	.bnry-roll {
 		animation: none;

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { cn } from "@binary/ui";
+import { useSnow } from "@/features/winter/settings";
 import { useIsWinter } from "@/shared/season";
 
 interface Flake {
@@ -15,6 +17,8 @@ interface Flake {
 /** Bitta dona uchun ekran yuzasi: katta monitorda ham zichlik bir xil. */
 const AREA_PER_FLAKE = 15_000;
 const MAX_FLAKES = 130;
+/** O'chirilganda qor shu vaqt ichida ohista yo'qoladi (CSS bilan mos). */
+const FADE_MS = 500;
 
 /**
  * Qor yog'ishi — parchalar o'rnida 0 va 1.
@@ -26,6 +30,19 @@ const MAX_FLAKES = 130;
  */
 export function BinarySnow() {
 	const winter = useIsWinter();
+	const enabled = useSnow();
+	const [running, setRunning] = useState(true);
+
+	// Halqa xiralashish tugagach to'xtaydi — o'chiq qor protsessorni yemaydi.
+	useEffect(() => {
+		if (enabled) {
+			setRunning(true);
+			return;
+		}
+		const timer = window.setTimeout(() => setRunning(false), FADE_MS);
+		return () => window.clearTimeout(timer);
+	}, [enabled]);
+
 	const ref = useRef<HTMLCanvasElement>(null);
 
 	useEffect(() => {
@@ -142,14 +159,17 @@ export function BinarySnow() {
 			window.removeEventListener("resize", resize);
 			media.removeEventListener("change", start);
 		};
-	}, [winter]);
+	}, [winter, running]);
 
-	if (!winter) return null;
+	if (!winter || !running) return null;
 	return (
 		<canvas
 			ref={ref}
 			aria-hidden
-			className="pointer-events-none fixed inset-0 -z-10 h-full w-full font-mono text-accent"
+			className={cn(
+				"pointer-events-none fixed inset-0 -z-10 h-full w-full font-mono text-accent transition-opacity duration-500",
+				!enabled && "opacity-0",
+			)}
 		/>
 	);
 }

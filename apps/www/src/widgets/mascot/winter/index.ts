@@ -51,7 +51,9 @@ function makeSnow(root: THREE.Object3D, count = 34) {
 	}));
 	const dummy = new THREE.Object3D();
 
-	return (t: number) => {
+	return (t: number, visible: boolean) => {
+		for (const mesh of meshes) mesh.visible = visible;
+		if (!visible) return;
 		flakes.forEach((flake, i) => {
 			const y = 4.3 - ((flake.start + t * flake.speed) % 4.6);
 			dummy.position.set(
@@ -84,9 +86,9 @@ export function createWinterMascot(kind: WinterMascot) {
 	return {
 		root,
 		figure,
-		update(t: number, motion: Motion) {
+		update(t: number, motion: Motion, snowing = true) {
 			update(t, motion);
-			snow(t);
+			snow(t, snowing);
 		},
 		dispose() {
 			root.traverse((node) => {

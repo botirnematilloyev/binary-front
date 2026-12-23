@@ -2,6 +2,7 @@ import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Container } from "@binary/ui";
 import { Link } from "@/i18n/navigation";
+import { WinterControls } from "@/features/winter/controls";
 import { AuthMenu } from "./auth-menu";
 import { LanguageSwitcher } from "./language-switcher";
 import { NavLink } from "./nav-link";
@@ -59,14 +60,22 @@ export async function SiteHeader() {
 					/>
 				</Link>
 
-				<nav className="order-last -mt-2 flex w-full items-center gap-5 overflow-x-auto pb-2 [scrollbar-width:none] md:order-none md:mt-0 md:w-auto md:min-w-0 md:flex-1 md:pb-0">
+				{/*
+				 * Mobilda logotip qatorida joy yo'q, shuning uchun qish
+				 * tugmalari navigatsiya bilan bir qatorda (pastda), `md` dan
+				 * boshlab esa tema tugmasi yonida turadi.
+				 */}
+				<nav className="order-last -mt-2 flex w-[calc(100%-84px)] items-center gap-3 sm:w-[calc(100%-96px)] md:gap-4 lg:gap-5 overflow-x-auto pb-2 [scrollbar-width:none] md:order-none md:mt-0 md:w-auto md:min-w-0 md:flex-1 md:pb-0">
 					<NavLink href="/masalalar">{t("problems")}</NavLink>
 					<NavLink href="/yol-xaritasi">{t("roadmap")}</NavLink>
 					<NavLink href="/reyting">{t("rating")}</NavLink>
 				</nav>
 
-				<div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 md:gap-6">
+				<WinterControls className="order-last -mt-2 ml-auto gap-1 pb-2 md:hidden" />
+
+				<div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 lg:gap-6">
 					<div className="flex items-center gap-2">
+						<WinterControls className="hidden md:flex" />
 						<ThemeToggle />
 						<LanguageSwitcher />
 					</div>

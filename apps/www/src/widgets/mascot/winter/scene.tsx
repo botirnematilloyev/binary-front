@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { type Group, MathUtils } from "three";
+import { useSnow } from "@/features/winter/settings";
 import {
 	createWinterLights,
 	createWinterMascot,
@@ -19,11 +20,16 @@ const JUMP_SECONDS = 0.6;
 function Figure({ kind, reduced }: { kind: WinterMascot; reduced: boolean }) {
 	const mascot = useMemo(() => createWinterMascot(kind), [kind]);
 	const lights = useMemo(() => createWinterLights(), []);
+	const snowing = useSnow();
+	const invalidate = useThree((state) => state.invalidate);
 	const holder = useRef<Group>(null);
 	const look = useRef({ lookX: 0, lookY: 0 });
 	const jump = useRef(0);
 
 	useEffect(() => () => mascot.dispose(), [mascot]);
+
+	// `demand` rejimida (harakat o'chirilgan) kadr o'zi yangilanmaydi.
+	useEffect(() => invalidate(), [snowing, invalidate]);
 
 	/*
 	 * Butun OYNA tinglanadi, faqat tuval emas: maskot sahifadagi
@@ -41,11 +47,11 @@ function Figure({ kind, reduced }: { kind: WinterMascot; reduced: boolean }) {
 
 	useFrame((state, delta) => {
 		if (reduced) {
-			mascot.update(STILL_AT, { lookX: 0, lookY: 0 });
+			mascot.update(STILL_AT, { lookX: 0, lookY: 0 }, snowing);
 			return;
 		}
 		const t = state.clock.elapsedTime;
-		mascot.update(t, look.current);
+		mascot.update(t, look.current, snowing);
 		if (holder.current !== null) {
 			holder.current.rotation.y = Math.sin(t * 0.45) * SWING_Y;
 		}
