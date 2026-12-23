@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { problemsApi, taxonomyApi } from "@binary/api";
 import { Container } from "@binary/ui";
 import { Link } from "@/i18n/navigation";
+import { BinarySnow } from "@/widgets/binary-snow";
 import { HomeHero } from "@/widgets/home-hero";
 import { buildAlternates } from "@/shared/i18n/alternates";
 import { apiLangOf, type Locale } from "@/shared/i18n/locales";
@@ -62,6 +63,7 @@ export default async function HomePage({ params }: PageProps) {
 
 	return (
 		<>
+			<BinarySnow />
 			<Container className="py-16">
 				<HomeHero stats={stats} />
 
