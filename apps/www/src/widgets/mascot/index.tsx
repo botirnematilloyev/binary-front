@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useIsWinter } from "@/shared/season";
+import type { WinterMascot } from "./winter";
 
 /*
  * 3D sahna DINAMIK yuklanadi va serverda umuman render qilinmaydi.
@@ -17,6 +19,14 @@ import { useTranslations } from "next-intl";
  * bo'lganda va faqat brauzerda yuklanadi.
  */
 const MascotScene = dynamic(() => import("./scene"), { ssr: false });
+const WinterScene = dynamic(() => import("./winter/scene"), { ssr: false });
+
+/**
+ * Qishki maskot. Variantlar: `santa` (Qorbobo), `elf`, `maiden` (Qorqiz),
+ * `tree` (archa), `snowman` (do'ppili qor odam). Almashtirish uchun faqat
+ * shu qatorni o'zgartirish kifoya.
+ */
+const WINTER_MASCOT: WinterMascot = "snowman";
 
 /**
  * Bosh sahifadagi maskot.
@@ -32,6 +42,7 @@ const MascotScene = dynamic(() => import("./scene"), { ssr: false });
  */
 export function Mascot() {
 	const t = useTranslations("home");
+	const winter = useIsWinter();
 	const box = useRef<HTMLDivElement>(null);
 
 	const [visible, setVisible] = useState(true);
@@ -70,11 +81,23 @@ export function Mascot() {
 			 * Balandlik QAT'IY va sahna yuklanguncha ham shunday qoladi:
 			 * aks holda model kelganda sahifa "sakrab" ketardi.
 			 */
-			className="relative h-[320px] w-full select-none lg:h-[380px]"
-			aria-label={t("mascotAlt")}
+			className="relative h-[340px] w-full min-w-0 select-none lg:h-[420px]"
+			aria-label={
+				winter ? t(`mascotWinterAlt.${WINTER_MASCOT}`) : t("mascotAlt")
+			}
 			role="img"
 		>
-			<MascotScene reduced={reduced} paused={!visible} />
+			{/* `null` — fasl hali aniqlanmagan: keraksiz sahna yuklanmaydi. */}
+			{winter === true && (
+				<WinterScene
+					kind={WINTER_MASCOT}
+					reduced={reduced}
+					paused={!visible}
+				/>
+			)}
+			{winter === false && (
+				<MascotScene reduced={reduced} paused={!visible} />
+			)}
 		</div>
 	);
 }

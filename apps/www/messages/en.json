@@ -40,6 +40,13 @@
   "home": {
     "metaTitle": "binary.uz — algorithm and math problems",
     "mascotAlt": "The binary mascot — a gopher in a hard hat holding a tablet",
+    "mascotWinterAlt": {
+      "santa": "The binary mascot — a gopher dressed as Santa with a sack of zeros and ones",
+      "elf": "The binary mascot — a gopher dressed as an elf holding a golden 0",
+      "maiden": "The binary mascot — a gopher dressed as the Snow Maiden holding a snowflake",
+      "tree": "The binary Christmas tree decorated with 0 and 1 ornaments",
+      "snowman": "A snowman in an Uzbek doppi holding a 0 and a 1"
+    },
     "eyebrow": "START LEARNING",
     "title": "Start from 0. One step forward.",
     "subtitle": "Learn programming fundamentals and algorithms through hands-on problems. Your solution is judged automatically — learn from mistakes and move to the next level.",

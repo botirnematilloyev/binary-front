@@ -40,6 +40,13 @@
   "home": {
     "metaTitle": "binary.uz — algoritm va matematikadan masalalar",
     "mascotAlt": "Binary maskoti — kaskali va planshetli gopher",
+    "mascotWinterAlt": {
+      "santa": "Binary maskoti — Qorbobo kiyimidagi gopher, yonida 0 va 1 to'la qop",
+      "elf": "Binary maskoti — elf kiyimidagi gopher, qo'lida oltin 0",
+      "maiden": "Binary maskoti — Qorqiz kiyimidagi gopher, qo'lida qor parchasi",
+      "tree": "Binary archasi — 0 va 1 o'yinchoqlar bilan bezatilgan",
+      "snowman": "Do'ppi kiygan qor odam, qo'llarida 0 va 1"
+    },
     "eyebrow": "O'RGANISHNI BOSHLANG",
     "title": "0 dan boshlang. Bir qadam oldinga.",
     "subtitle": "Dasturlash asoslari va algoritmlarni amaliy masalalar orqali o'rganing. Yechimingiz avtomatik tekshiriladi — xatodan o'rganib, keyingi bosqichga o'tasiz.",
