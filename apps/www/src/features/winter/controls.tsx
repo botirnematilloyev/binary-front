@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { cn } from "@binary/ui";
 import { useIsWinter } from "@/shared/season";
-import { toggleMusic, toggleSnow, useMusic, useSnow } from "./settings";
+import { toggleSnow, useSnow } from "./settings";
 
 /** Girlyanda chiroqlari: kunduzgi temada to'qroq, aks holda oqda yo'qoladi. */
 const BULBS = [
@@ -17,12 +17,11 @@ function bulb(index: number, on: boolean) {
 }
 const delay = (index: number) => ({ animationDelay: `${(index % 3) * 0.8}s` });
 
-/** Qor va musiqa tugmalari. Mavsumdan tashqarida umuman chiqmaydi. */
+/** Qor tugmasi. Mavsumdan tashqarida umuman chiqmaydi. */
 export function WinterControls({ className }: { className?: string }) {
 	const t = useTranslations("winter");
 	const winter = useIsWinter();
 	const snow = useSnow();
-	const music = useMusic();
 	if (!winter) return null;
 
 	return (
@@ -33,13 +32,6 @@ export function WinterControls({ className }: { className?: string }) {
 				onClick={toggleSnow}
 			>
 				<SnowflakeIcon on={snow} />
-			</Toggle>
-			<Toggle
-				on={music}
-				label={t(music ? "musicOff" : "musicOn")}
-				onClick={toggleMusic}
-			>
-				<MusicIcon on={music} />
 			</Toggle>
 		</div>
 	);
@@ -87,18 +79,6 @@ function SnowflakeIcon({ on }: { on: boolean }) {
 					<circle cy="-12.2" r="2.4" fill="currentColor" className={bulb(i, on)} style={delay(i)} />
 				</g>
 			))}
-		</svg>
-	);
-}
-
-/** Nota; boshlari — girlyanda chiroqlari. O'chiqda ustidan chiziq tortiladi. */
-function MusicIcon({ on }: { on: boolean }) {
-	return (
-		<svg viewBox="0 0 32 32" className="size-[26px]" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-			<path d="M12 23V8.5L24 6V20.5M12 13L24 10.5" stroke="currentColor" strokeWidth="2" />
-			<ellipse cx="9" cy="23.2" rx="3.9" ry="3.2" fill="currentColor" className={bulb(1, on)} style={delay(1)} />
-			<ellipse cx="21" cy="20.7" rx="3.9" ry="3.2" fill="currentColor" className={bulb(0, on)} style={delay(0)} />
-			{!on && <path d="M5 5L27 27" stroke="currentColor" strokeWidth="2" />}
 		</svg>
 	);
 }

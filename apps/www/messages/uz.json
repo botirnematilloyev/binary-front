@@ -268,9 +268,7 @@
   },
   "winter": {
     "snowOff": "Qorni o'chirish",
-    "snowOn": "Qorni yoqish",
-    "musicOff": "Musiqani o'chirish",
-    "musicOn": "Musiqani yoqish"
+    "snowOn": "Qorni yoqish"
   },
   "theme": {
     "label": "Mavzu",

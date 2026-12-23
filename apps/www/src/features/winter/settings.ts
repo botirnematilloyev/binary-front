@@ -1,10 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { playWinterMusic } from "./music";
 
 /*
- * Qor va musiqa holati React'dan TASHQARIDA: tugmalar sarlavhada, qor
+ * Qor holati React'dan TASHQARIDA: tugma sarlavhada, qor
  * layout'da, maskot esa sahifada — ularning umumiy otasi server
  * komponenti, ya'ni Context uchun yana bir o'ram kerak bo'lardi.
  */
@@ -17,7 +16,6 @@ const emit = () => {
 
 /** `null` — hali o'qilmagan. */
 let snow: boolean | null = null;
-let stopMusic: (() => void) | null = null;
 
 function readSnow() {
 	if (snow === null) {
@@ -53,27 +51,6 @@ export function toggleSnow() {
 		localStorage.setItem(SNOW_KEY, snow ? "on" : "off");
 	} catch {
 		// Maxfiy rejim: tanlov shu tashrif uchun baribir ishlaydi.
-	}
-	emit();
-}
-
-/**
- * Musiqa tanlovi SAQLANMAYDI: brauzer ovozni bosishsiz baribir
- * boshlatmaydi, sahifa ochilishi bilan kuy chiqishi esa bezovta qiladi.
- */
-export const useMusic = () =>
-	useSyncExternalStore(
-		subscribe,
-		() => stopMusic !== null,
-		() => false,
-	);
-
-export function toggleMusic() {
-	if (stopMusic !== null) {
-		stopMusic();
-		stopMusic = null;
-	} else {
-		stopMusic = playWinterMusic();
 	}
 	emit();
 }

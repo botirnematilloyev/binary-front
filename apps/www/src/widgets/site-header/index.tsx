@@ -65,7 +65,7 @@ export async function SiteHeader() {
 				 * tugmalari navigatsiya bilan bir qatorda (pastda), `md` dan
 				 * boshlab esa tema tugmasi yonida turadi.
 				 */}
-				<nav className="order-last -mt-2 flex w-[calc(100%-84px)] items-center gap-3 sm:w-[calc(100%-96px)] md:gap-4 lg:gap-5 overflow-x-auto pb-2 [scrollbar-width:none] md:order-none md:mt-0 md:w-auto md:min-w-0 md:flex-1 md:pb-0">
+				<nav className="order-last -mt-2 flex w-[calc(100%-46px)] items-center gap-3 sm:w-[calc(100%-58px)] md:gap-4 lg:gap-5 overflow-x-auto pb-2 [scrollbar-width:none] md:order-none md:mt-0 md:w-auto md:min-w-0 md:flex-1 md:pb-0">
 					<NavLink href="/masalalar">{t("problems")}</NavLink>
 					<NavLink href="/yol-xaritasi">{t("roadmap")}</NavLink>
 					<NavLink href="/reyting">{t("rating")}</NavLink>

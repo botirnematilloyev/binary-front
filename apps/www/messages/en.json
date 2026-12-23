@@ -268,9 +268,7 @@
   },
   "winter": {
     "snowOff": "Turn off snow",
-    "snowOn": "Turn on snow",
-    "musicOff": "Turn off music",
-    "musicOn": "Turn on music"
+    "snowOn": "Turn on snow"
   },
   "theme": {
     "label": "Theme",
