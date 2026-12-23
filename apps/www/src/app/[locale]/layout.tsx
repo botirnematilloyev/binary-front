@@ -7,6 +7,7 @@ import { themeInitScript } from "@binary/tokens";
 import { routing } from "@/i18n/routing";
 import { SessionProvider } from "@binary/session";
 import { localeOf, LOCALES } from "@/shared/i18n/locales";
+import { BinarySnow } from "@/widgets/binary-snow";
 import { SiteHeader } from "@/widgets/site-header";
 import "../globals.css";
 
@@ -121,6 +122,11 @@ export default async function LocaleLayout({
 				 * client komponent haqiqatan so'ragan namespace'ni yuboradi,
 				 * ya'ni butun lug'at bundle'ga tushmaydi.
 				 */}
+				{/*
+				 * Qor sahifada emas, LAYOUT'da: navigatsiyada komponent
+				 * qayta yaratilmaydi va yog'ish uzilmasdan davom etadi.
+				 */}
+				<BinarySnow />
 				<NextIntlClientProvider>
 					{/*
 					 * `SessionProvider` bu yerda, ILDIZDA: sessiya sarlavhaga
