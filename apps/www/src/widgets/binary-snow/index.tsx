@@ -19,6 +19,8 @@ const AREA_PER_FLAKE = 15_000;
 const MAX_FLAKES = 130;
 /** O'chirilganda qor shu vaqt ichida ohista yo'qoladi (CSS bilan mos). */
 const FADE_MS = 500;
+/** "Harakatni kamaytirish" yoqilganda tushish tezligi shuncha marta kam. */
+const CALM_SPEED = 0.5;
 
 /**
  * Qor yog'ishi — parchalar o'rnida 0 va 1.
@@ -27,6 +29,11 @@ const FADE_MS = 500;
  * bezak matnni o'qishga ham, tugmalarga ham xalaqit bermasligi kerak.
  * Yuzta DOM element o'rniga bitta 2D tuval — layout umuman qayta
  * hisoblanmaydi.
+ *
+ * `prefers-reduced-motion` da qor TO'XTAMAYDI, faqat tinchlanadi: sekin
+ * tushadi, tebranmaydi. Ko'p telefonlarda bu rejim batareya tejash bilan
+ * birga yoqiladi va qotgan qor xatodek ko'rinardi. Butunlay o'chirish
+ * uchun sarlavhada tugma bor.
  */
 export function BinarySnow() {
 	const winter = useIsWinter();
@@ -76,27 +83,21 @@ export function BinarySnow() {
 		};
 
 		const step = (now: number) => {
-			// Varaq fonda turib qaytganda donalar "sakrab" ketmasin.
-			const delta = Math.min(0.05, (now - last) / 1000);
+			// Varaq fonda turib qaytganda donalar "sakrab" ketmasin. Chegara
+			// keng: sekin telefonda (5+ kadr/s) ham qor o'z tezligida tushadi.
+			const delta = Math.min(0.2, (now - last) / 1000);
 			last = now;
+			const calm = media.matches;
+			const speed = calm ? CALM_SPEED : 1;
 			for (const flake of flakes) {
-				flake.y += (16 + flake.depth * 42) * delta;
+				flake.y += (16 + flake.depth * 42) * speed * delta;
 				if (flake.y > height + 24) {
 					flake.y = -24;
 					flake.x = Math.random() * width;
 				}
 			}
-			draw(now / 1000);
-			frame = requestAnimationFrame(step);
-		};
-
-		const start = () => {
-			cancelAnimationFrame(frame);
-			if (media.matches) {
-				draw(0);
-				return;
-			}
-			last = performance.now();
+			// Vaqt 0 da turadi — tebranish va og'ish yo'q, faqat tushish.
+			draw(calm ? 0 : now / 1000);
 			frame = requestAnimationFrame(step);
 		};
 
@@ -104,7 +105,6 @@ export function BinarySnow() {
 			const style = getComputedStyle(canvas);
 			color = style.color;
 			family = style.fontFamily;
-			if (media.matches) draw(0);
 		};
 
 		const resize = () => {
@@ -137,12 +137,12 @@ export function BinarySnow() {
 					phase: Math.random() * Math.PI * 2,
 				});
 			}
-			if (media.matches) draw(0);
 		};
 
 		readTheme();
 		resize();
-		start();
+		last = performance.now();
+		frame = requestAnimationFrame(step);
 
 		// Tema `<html data-theme>` orqali almashadi — rang ham ergashadi.
 		const themes = new MutationObserver(readTheme);
@@ -151,13 +151,11 @@ export function BinarySnow() {
 			attributeFilter: ["data-theme", "class"],
 		});
 		window.addEventListener("resize", resize);
-		media.addEventListener("change", start);
 
 		return () => {
 			cancelAnimationFrame(frame);
 			themes.disconnect();
 			window.removeEventListener("resize", resize);
-			media.removeEventListener("change", start);
 		};
 	}, [winter, running]);
 

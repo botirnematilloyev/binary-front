@@ -13,8 +13,10 @@ import {
 
 /** Y bo'yicha burilish ±11°: yuz doim odamga qarab turadi. */
 const SWING_Y = 0.2;
-/** Harakat o'chirilganda ko'rsatiladigan kadr (soniya). */
+/** Harakat kamaytirilganda maskot shu kadrda qotadi (soniya). */
 const STILL_AT = 1.4;
+/** O'sha rejimda qor to'xtamaydi, faqat sekinlashadi. */
+const CALM_SPEED = 0.5;
 const JUMP_SECONDS = 0.6;
 
 function Figure({ kind, reduced }: { kind: WinterMascot; reduced: boolean }) {
@@ -28,7 +30,7 @@ function Figure({ kind, reduced }: { kind: WinterMascot; reduced: boolean }) {
 
 	useEffect(() => () => mascot.dispose(), [mascot]);
 
-	// `demand` rejimida (harakat o'chirilgan) kadr o'zi yangilanmaydi.
+	// `demand` rejimida kadr o'zi yangilanmaydi.
 	useEffect(() => invalidate(), [snowing, invalidate]);
 
 	/*
@@ -47,7 +49,12 @@ function Figure({ kind, reduced }: { kind: WinterMascot; reduced: boolean }) {
 
 	useFrame((state, delta) => {
 		if (reduced) {
-			mascot.update(STILL_AT, { lookX: 0, lookY: 0 }, snowing);
+			mascot.update(
+				STILL_AT,
+				{ lookX: 0, lookY: 0 },
+				snowing,
+				state.clock.elapsedTime * CALM_SPEED,
+			);
 			return;
 		}
 		const t = state.clock.elapsedTime;
@@ -98,6 +105,9 @@ export default function WinterScene({
 	paused: boolean;
 }) {
 	const [hovered, setHovered] = useState(false);
+	const snowing = useSnow();
+	// Maskot ham, qor ham qimirlamasa, halqa bekorga aylanmaydi.
+	const still = reduced && !snowing;
 
 	return (
 		<div
@@ -114,7 +124,7 @@ export default function WinterScene({
 					rotation: [0, 0, 0],
 					fov: WINTER_CAMERA.fov,
 				}}
-				frameloop={reduced || paused ? "demand" : "always"}
+				frameloop={still || paused ? "demand" : "always"}
 			>
 				<FitCamera />
 				<Figure kind={kind} reduced={reduced} />

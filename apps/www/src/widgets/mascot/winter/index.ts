@@ -86,9 +86,10 @@ export function createWinterMascot(kind: WinterMascot) {
 	return {
 		root,
 		figure,
-		update(t: number, motion: Motion, snowing = true) {
+		/** `snowTime` alohida: maskot qotib turganda ham qor yog'averadi. */
+		update(t: number, motion: Motion, snowing = true, snowTime = t) {
 			update(t, motion);
-			snow(t, snowing);
+			snow(snowTime, snowing);
 		},
 		dispose() {
 			root.traverse((node) => {
