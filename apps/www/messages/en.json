@@ -141,7 +141,7 @@
     "columnUser": "USER",
     "columnSolved": "SOLVED",
     "columnRating": "RATING",
-    "columnChange": "CHANGE",
+    "columnChange": "7 DAYS",
     "emptyTitle": "No rating yet",
     "emptyHint": "The table will appear after the first accepted solutions."
   },
@@ -268,7 +268,9 @@
   },
   "winter": {
     "snowOff": "Turn off snow",
-    "snowOn": "Turn on snow"
+    "snowOn": "Turn on snow",
+    "quietWeek": "The garlands are off: nobody has solved a new problem this week. Light the first one.",
+    "pickProblem": "Pick a problem"
   },
   "theme": {
     "label": "Theme",

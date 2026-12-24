@@ -141,7 +141,7 @@
     "columnUser": "FOYDALANUVCHI",
     "columnSolved": "YECHILGAN",
     "columnRating": "REYTING",
-    "columnChange": "O'ZGARISH",
+    "columnChange": "7 KUNDA",
     "emptyTitle": "Hali reyting yo'q",
     "emptyHint": "Birinchi qabul qilingan yechimlardan keyin jadval to'ladi."
   },
@@ -268,7 +268,9 @@
   },
   "winter": {
     "snowOff": "Qorni o'chirish",
-    "snowOn": "Qorni yoqish"
+    "snowOn": "Qorni yoqish",
+    "quietWeek": "Girlyandalar o'chiq: bu hafta hali hech kim yangi masala yechmadi. Birinchisini siz yoqing.",
+    "pickProblem": "Masala tanlash"
   },
   "theme": {
     "label": "Mavzu",
