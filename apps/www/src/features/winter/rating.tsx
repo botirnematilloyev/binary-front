@@ -1,8 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { buttonClass, cn } from "@binary/ui";
-import { Link } from "@/i18n/navigation";
+import { cn } from "@binary/ui";
 import { useIsWinter } from "@/shared/season";
 import { bulb, bulbDelay } from "./bulbs";
 
@@ -70,22 +68,14 @@ function Snowman({ rank, face, className }: { rank: number; face: string; classN
 
 const FLAKES = 9;
 
-/** Haftalik ball → yongan chiroqlar soni. */
-function litCount(change: number) {
-	if (change < 10) return 2;
-	if (change < 25) return 4;
-	if (change < 45) return 6;
-	return FLAKES;
-}
-
 /**
- * Faol foydalanuvchi qatori ostidagi girlyanda. Alohida `<tr>`: `<tr>`
- * ustiga absolyut joylashtirish eski Safari'da ishlamaydi.
+ * Qator ostidagi girlyanda: birinchi uchlikda doim, qolganlarda shu hafta
+ * ball olgan bo'lsa yonadi. Alohida `<tr>`: `<tr>` ustiga absolyut
+ * joylashtirish eski Safari'da ishlamaydi.
  */
-export function RatingGarland({ change }: { change: number }) {
+export function RatingGarland({ rank, change }: { rank: number; change: number }) {
 	const winter = useIsWinter();
-	if (!winter || change <= 0) return null;
-	const lit = litCount(change);
+	if (!winter || (rank > SCARVES.length && change <= 0)) return null;
 
 	return (
 		<tr aria-hidden>
@@ -96,7 +86,7 @@ export function RatingGarland({ change }: { change: number }) {
 							<svg viewBox="0 0 100 10" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-2.5 w-full text-border-hover" fill="none">
 								<path d="M0 1Q50 15 100 1" stroke="currentColor" strokeWidth="1.3" vectorEffect="non-scaling-stroke" />
 							</svg>
-							<Flake index={i} on={i < lit} />
+							<Flake index={i} />
 						</div>
 					))}
 				</div>
@@ -105,36 +95,20 @@ export function RatingGarland({ change }: { change: number }) {
 	);
 }
 
-function Flake({ index, on }: { index: number; on: boolean }) {
+function Flake({ index }: { index: number }) {
 	return (
 		<svg
 			viewBox="-9 -9 18 18"
-			className={cn("absolute left-1/2 top-[5px] size-[17px] -translate-x-1/2", on ? "text-fg-secondary" : "text-fg-subtle opacity-50")}
+			className="absolute left-1/2 top-[5px] size-[17px] -translate-x-1/2 text-fg-secondary"
 			strokeLinecap="round"
 			aria-hidden
 		>
 			{[0, 1, 2, 3, 4, 5].map((i) => (
 				<g key={i} transform={`rotate(${i * 60})`}>
 					<path d="M0 0V-4.6" stroke="currentColor" strokeWidth="1.4" />
-					<circle cy="-6.4" r="1.8" fill="currentColor" className={bulb(index, on)} style={bulbDelay(index)} />
+					<circle cy="-6.4" r="1.8" fill="currentColor" className={bulb(index, true)} style={bulbDelay(index)} />
 				</g>
 			))}
 		</svg>
-	);
-}
-
-/** Hafta davomida hech kim yangi masala yechmagan bo'lsa — chaqiriq. */
-export function QuietWeek() {
-	const t = useTranslations("winter");
-	const winter = useIsWinter();
-	if (!winter) return null;
-
-	return (
-		<div className="mb-5 flex flex-col items-start justify-between gap-3 rounded-card border border-border-default bg-surface-muted px-4 py-3.5 text-[15px] sm:flex-row sm:items-center sm:gap-6 sm:px-6">
-			<p>{t("quietWeek")}</p>
-			<Link href="/masalalar" className={cn(buttonClass(), "shrink-0")}>
-				{t("pickProblem")}
-			</Link>
-		</div>
 	);
 }

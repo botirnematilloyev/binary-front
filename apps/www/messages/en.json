@@ -268,9 +268,7 @@
   },
   "winter": {
     "snowOff": "Turn off snow",
-    "snowOn": "Turn on snow",
-    "quietWeek": "The garlands are off: nobody has solved a new problem this week. Light the first one.",
-    "pickProblem": "Pick a problem"
+    "snowOn": "Turn on snow"
   },
   "theme": {
     "label": "Theme",
