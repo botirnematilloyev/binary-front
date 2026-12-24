@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
 	ApiError,
 	adminUsersApi,
@@ -21,6 +22,7 @@ import {
 	PROVIDER,
 	ROLE,
 } from "../model";
+import { MergeUserDialog } from "./merge-user-dialog";
 import { SubmissionCodeDialog } from "./submission-code-dialog";
 import { VerdictBadge } from "./verdict-badge";
 
@@ -33,7 +35,9 @@ type Overview =
 	| { phase: "error"; notFound: boolean };
 
 export function UserDetail({ id }: { id: number }) {
+	const router = useRouter();
 	const [overview, setOverview] = useState<Overview>({ phase: "loading" });
+	const [merging, setMerging] = useState(false);
 
 	const load = useCallback(async () => {
 		setOverview({ phase: "loading" });
@@ -97,8 +101,27 @@ export function UserDetail({ id }: { id: number }) {
 					<Badge tone={ROLE[user.role].tone} className="ml-1">
 						{ROLE[user.role].label}
 					</Badge>
+					{/* Admin va setter akkauntlarini backend ham birlashtirmaydi. */}
+					{user.role === "user" && (
+						<Button variant="outline" size="sm" className="ml-auto" onClick={() => setMerging(true)}>
+							Akkauntni birlashtirish
+						</Button>
+					)}
 				</div>
 			</div>
+
+			{merging && (
+				<MergeUserDialog
+					user={user}
+					onClose={(keptId) => {
+						setMerging(false);
+						if (keptId === null) return;
+						// Ochiq turgan akkaunt o'chirilgan bo'lsa, qolganiga o'tamiz.
+						if (keptId === id) void load();
+						else router.replace(`/foydalanuvchilar/korish?id=${keptId}`);
+					}}
+				/>
+			)}
 
 			<div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
 				<Panel className="p-5">

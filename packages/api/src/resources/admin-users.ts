@@ -124,6 +124,22 @@ export function solved(id: number, params: { lang?: string | undefined }, option
 	);
 }
 
+/**
+ * Ikki akkauntni birlashtiradi: `targetId` qoladi, `sourceId` esa hamma
+ * narsasini unga berib o'chiriladi. QAYTARIB BO'LMAYDI.
+ */
+export function merge(targetId: number, sourceId: number, options: AdminOptions) {
+	return request(
+		`/admin/users/${targetId}/merge`,
+		z.object({
+			target_id: z.number().int(),
+			source_id: z.number().int(),
+			moved_submissions: z.number().int(),
+		}),
+		{ ...options, method: "POST", body: { source_id: sourceId } },
+	);
+}
+
 /** Ro'yxatda kod KELMAYDI — uni `getSubmission` beradi. */
 export function submissions(
 	id: number,
