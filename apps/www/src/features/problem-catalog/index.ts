@@ -10,6 +10,7 @@ export { CatalogSidebar } from "./ui/catalog-sidebar";
 export { CatalogToolbar } from "./ui/catalog-toolbar";
 export { Pagination } from "./ui/pagination";
 export { SolvedProvider } from "./ui/solved-marks";
+export { ProblemReviewToggle } from "./ui/problem-review-toggle";
 export {
 	difficultyTone,
 	filterQuery,

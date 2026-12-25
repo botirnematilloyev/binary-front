@@ -273,5 +273,31 @@
   "theme": {
     "label": "Theme",
     "light": "Light"
+  },
+  "review": {
+    "title": "Review",
+    "today": "Today",
+    "upcoming": "Upcoming",
+    "done": "Mastered",
+    "dueToday": "Due today",
+    "inDays": "{count, plural, =1 {Tomorrow} other {In # days}}",
+    "overdue": "{count, plural, one {# day overdue} other {# days overdue}}",
+    "allDone": "All reviews completed",
+    "progress": "{done} of {total} reviews completed",
+    "solve": "Solve",
+    "restart": "Start again",
+    "add": "Add to review",
+    "addHint": "Solve again at intervals of 1, 3, 7 and 21 days",
+    "inList": "In review",
+    "remove": "Remove from review",
+    "removeConfirm": "Remove from review? Completed reviews will be lost too.",
+    "actionError": "That did not work. Please try again.",
+    "counted": "Review counted. Well done!",
+    "dueCount": "{count, plural, one {# problem} other {# problems}} to review today",
+    "login": "Sign in",
+    "loadError": "Could not load the list.",
+    "retry": "Try again",
+    "toProblems": "Go to problems",
+    "showOld": "Old code"
   }
 }

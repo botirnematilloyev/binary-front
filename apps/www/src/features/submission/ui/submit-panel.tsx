@@ -5,9 +5,16 @@ import { useFormatter, useTranslations } from "next-intl";
 import { submissionsApi, type LanguageDto } from "@binary/api";
 import { Button, Panel } from "@binary/ui";
 import { useSession, withFreshToken } from "@binary/session";
+import { ReviewAfterAccept, useReviews } from "@/features/review";
 import { markLocalDraftSynced, readLocalDrafts } from "../local-drafts";
 import { readPreferredLanguage, savePreferredLanguage } from "../preferred-language";
-import { chooseRestore, resolveDraft, useDraftAutosave, type ResolvedDraft } from "../use-draft-autosave";
+import {
+	chooseRestore,
+	resolveDraft,
+	useDraftAutosave,
+	type ResolvedDraft,
+	type RestoreChoice,
+} from "../use-draft-autosave";
 import { useSubmission } from "../use-submission";
 import { AcceptedBurst } from "./accepted-burst";
 import { CodeEditor } from "./code-editor";
@@ -66,6 +73,7 @@ export function SubmitPanel({
 	testCount: number;
 }) {
 	const t = useTranslations("submission");
+	const tReview = useTranslations("review");
 	const format = useFormatter();
 	const { status: sessionStatus, user } = useSession();
 	const { state, submit, run } = useSubmission(slug);
@@ -94,6 +102,21 @@ export function SubmitPanel({
 	const [restored, setRestored] = useState<{ at: number; source: "draft" | "submission" } | null>(
 		null,
 	);
+
+	/*
+	 * Charxlash: muddati kelgan masalada eski kod muharrirga TUSHMAYDI —
+	 * aks holda takrorlash "Yuborish" ni bosishga aylanib qolardi.
+	 *
+	 * Muddat sahifa ochilganda bir marta eslab qolinadi (Unix ms): yechim
+	 * qabul qilingach masala navbatdan chiqadi, lekin ochiq turgan
+	 * muharrirning holati o'zgarmasligi kerak. Shu vaqtdan KEYIN yozilgan
+	 * kod esa odatdagidek tiklanadi — u shu takrorning o'zi.
+	 */
+	const reviews = useReviews();
+	const { recordAccepted } = reviews;
+	const reviewsLoaded = reviews.status !== "loading";
+	const reviewSince = useRef<number | null>(null);
+	const [oldCode, setOldCode] = useState<RestoreChoice | null>(null);
 
 	// Yakuniy verdikt kelganda tarixni qayta yuklash uchun hisoblagich.
 	const [historyKey, setHistoryKey] = useState(0);
@@ -140,7 +163,8 @@ export function SubmitPanel({
 		if (lastCelebratedId.current === state.submission.id) return;
 		lastCelebratedId.current = state.submission.id;
 		setAcceptedBurstId(state.submission.id);
-	}, [state]);
+		recordAccepted(problemId);
+	}, [problemId, recordAccepted, state]);
 
 	/*
 	 * Natija kelganda kerakli tab O'ZI ochiladi.
@@ -174,7 +198,10 @@ export function SubmitPanel({
 	 */
 	const userId = user?.id ?? null;
 	useEffect(() => {
-		if (sessionStatus !== "authenticated" || userId === null) return;
+		if (sessionStatus !== "authenticated" || userId === null || !reviewsLoaded) return;
+
+		const dueAt = reviews.due.get(problemId);
+		if (dueAt !== undefined) reviewSince.current ??= dueAt * 1000;
 
 		let cancelled = false;
 
@@ -191,8 +218,13 @@ export function SubmitPanel({
 			if (choice === null || touched.current) return;
 			if (shown === choice.code) return;
 			shown = choice.code;
-			setCode(choice.code);
 			setLanguage(choice.language);
+			if (reviewSince.current !== null && choice.at < reviewSince.current) {
+				setOldCode(choice);
+				return;
+			}
+			setOldCode(null);
+			setCode(choice.code);
 			setRestored({ at: choice.at, source: choice.source });
 		};
 		apply(chooseRestore(localOnly, null));
@@ -256,7 +288,9 @@ export function SubmitPanel({
 			cancelled = true;
 		};
 		// `autosave` metodlari barqaror; `languages` server props'dan keladi.
-	}, [problemId, sessionStatus, slug, userId]);
+		// `reviews.due` ataylab yo'q: u yechimdan keyin yangilanadi, kod esa
+		// faqat sahifa ochilganda tiklanadi.
+	}, [problemId, reviewsLoaded, sessionStatus, slug, userId]);
 
 	const busy = state.phase === "submitting" || state.phase === "watching";
 
@@ -320,7 +354,9 @@ export function SubmitPanel({
 						 */
 						autosave.flush();
 						const draft = autosave.draftFor(next);
-						if (draft !== null && draft.code !== "") setCode(draft.code);
+						const isOld =
+							draft !== null && reviewSince.current !== null && draft.at < reviewSince.current;
+						if (draft !== null && draft.code !== "" && !isOld) setCode(draft.code);
 						setLanguage(next);
 						// Faqat qo'lda tanlov eslab qolinadi: tarixdan tiklangan
 						// yechimning tili — bu bir martalik holat, odamning tanlovi emas.
@@ -360,6 +396,24 @@ export function SubmitPanel({
 			 * o'shanda bu ma'lumot eskiradi.
 			 */}
 			<div className="flex min-h-[18px] items-center gap-3 text-[12.5px] text-fg-muted">
+				{oldCode !== null && (
+					<p>
+						<button
+							type="button"
+							onClick={() => {
+								if (touched.current && code.trim() !== "" && !window.confirm(t("overwriteCode"))) {
+									return;
+								}
+								setCode(oldCode.code);
+								setLanguage(oldCode.language);
+								setOldCode(null);
+							}}
+							className="cursor-pointer font-semibold text-accent hover:text-accent-hover"
+						>
+							{tReview("showOld")}
+						</button>
+					</p>
+				)}
 				{restored !== null && !touched.current && (
 					<p>
 						{t(restored.source === "draft" ? "restoredDraft" : "restoredFrom", {
@@ -553,6 +607,15 @@ export function SubmitPanel({
 									: t("submitRunScope")
 							}
 						/>
+						{state.phase === "final" &&
+							state.kind === "submit" &&
+							state.submission.verdict === "accepted" && (
+								<ReviewAfterAccept
+									problemId={problemId}
+									slug={slug}
+									wasDue={reviewSince.current !== null}
+								/>
+							)}
 					</div>
 				) : (
 					// Bo'sh tab ham xabar berishi kerak: "hech narsa yo'q"

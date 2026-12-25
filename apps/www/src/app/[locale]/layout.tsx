@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { themeInitScript } from "@binary/tokens";
 import { routing } from "@/i18n/routing";
 import { SessionProvider } from "@binary/session";
+import { ReviewProvider } from "@/features/review";
 import { localeOf, LOCALES } from "@/shared/i18n/locales";
 import { BinarySnow } from "@/widgets/binary-snow";
 import { SiteHeader } from "@/widgets/site-header";
@@ -135,8 +136,10 @@ export default async function LocaleLayout({
 					 * va har biri `/me` ni alohida so'rardi.
 					 */}
 					<SessionProvider>
-						<SiteHeader />
-						{children}
+						<ReviewProvider>
+							<SiteHeader />
+							{children}
+						</ReviewProvider>
 					</SessionProvider>
 				</NextIntlClientProvider>
 			</body>

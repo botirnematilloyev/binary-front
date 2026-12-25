@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Badge, Panel } from "@binary/ui";
 import { Link } from "@/i18n/navigation";
 import type { ProblemRow } from "../model";
+import { ProblemReviewToggle } from "./problem-review-toggle";
 import { SolvedMark } from "./solved-marks";
 
 /**
@@ -37,6 +38,9 @@ export async function ProblemTable({ rows }: { rows: ProblemRow[] }) {
 						<Th className="hidden w-40 sm:table-cell">{t("columnTopic")}</Th>
 						<Th className="w-20 sm:w-28">{t("columnDifficulty")}</Th>
 						<Th className="w-20 text-right sm:w-28">{t("columnSolved")}</Th>
+						{/* Charxlash tugmasi — ✓ ustuni kabi sarlavhasiz. Tor
+						    ekranda alohida ustunga joy yo'q: u ✓ ostida. */}
+						<Th className="hidden w-12 sm:table-cell"> </Th>
 					</tr>
 				</thead>
 				<tbody>
@@ -45,8 +49,11 @@ export async function ProblemTable({ rows }: { rows: ProblemRow[] }) {
 							key={row.id}
 							className="border-b border-border-default last:border-0 transition-colors hover:bg-surface-subtle"
 						>
-							<td className="pl-3 text-center sm:pl-4">
+							<td className="pl-1 text-center sm:pl-4">
 								<SolvedMark problemId={row.id} />
+								<div className="sm:hidden">
+									<ProblemReviewToggle problemId={row.id} slug={row.slug} />
+								</div>
 							</td>
 							<td className="px-2.5 py-3 font-mono text-[12.5px] text-fg-subtle sm:px-4">
 								{row.displayId}
@@ -90,6 +97,9 @@ export async function ProblemTable({ rows }: { rows: ProblemRow[] }) {
 								title={t("solvedHint", { solvers: row.solvers, attempters: row.attempters })}
 							>
 								<span className="text-fg">{row.solvers}</span>/{row.attempters}
+							</td>
+							<td className="hidden pr-3 text-right sm:table-cell">
+								<ProblemReviewToggle problemId={row.id} slug={row.slug} />
 							</td>
 						</tr>
 					))}

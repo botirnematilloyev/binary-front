@@ -18,7 +18,7 @@ import { useSession, withFreshToken } from "@binary/session";
  * bir lahzadan keyin paydo bo'ladi — bu keshlangan sahifa uchun
  * to'lanadigan halol narx.
  */
-const SolvedContext = createContext<ReadonlySet<number>>(new Set());
+export const SolvedContext = createContext<ReadonlySet<number>>(new Set());
 
 export function SolvedProvider({ children }: { children: ReactNode }) {
 	const { status } = useSession();

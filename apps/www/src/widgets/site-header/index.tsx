@@ -2,6 +2,7 @@ import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Container } from "@binary/ui";
 import { Link } from "@/i18n/navigation";
+import { ReviewNav } from "@/features/review";
 import { WinterControls } from "@/features/winter/controls";
 import { AuthMenu } from "./auth-menu";
 import { LanguageSwitcher } from "./language-switcher";
@@ -75,6 +76,7 @@ export async function SiteHeader() {
 
 				<div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 lg:gap-6">
 					<div className="flex items-center gap-2">
+						<ReviewNav />
 						<WinterControls className="hidden md:flex" />
 						<ThemeToggle />
 						<LanguageSwitcher />

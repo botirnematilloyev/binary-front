@@ -8,7 +8,7 @@ import {
 	type ProblemDetailDto,
 } from "@binary/api";
 import { Badge, Container, Markdown, Panel } from "@binary/ui";
-import { difficultyTone, pickName } from "@/features/problem-catalog";
+import { difficultyTone, pickName, ProblemReviewToggle, SolvedProvider } from "@/features/problem-catalog";
 import { SubmitPanel } from "@/features/submission";
 import { formatMemory, formatSeconds } from "@/shared/format";
 import { buildAlternates } from "@/shared/i18n/alternates";
@@ -99,6 +99,11 @@ export default async function ProblemPage({ params }: PageProps) {
 					<Badge tone={difficultyTone(problem.difficulty)} size="sm">
 						{tDifficulty(problem.difficulty)}
 					</Badge>
+					<div className="ml-auto flex h-8 items-center">
+						<SolvedProvider>
+							<ProblemReviewToggle problemId={problem.id} slug={slug} withLabel />
+						</SolvedProvider>
+					</div>
 				</div>
 
 				<h1 className="mt-2 text-[28px] font-bold">{statement.title}</h1>

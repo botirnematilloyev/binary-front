@@ -273,5 +273,31 @@
   "theme": {
     "label": "Mavzu",
     "light": "Kunduzgi"
+  },
+  "review": {
+    "title": "Charxlash",
+    "today": "Bugun",
+    "upcoming": "Kelayotgan",
+    "done": "Charxlangan",
+    "dueToday": "Bugun yechish kerak",
+    "inDays": "{count, plural, =1 {Ertaga} other {# kundan keyin}}",
+    "overdue": "{count} kun kechikdi",
+    "allDone": "Hamma takrorlar bajarilgan",
+    "progress": "{total} takrordan {done} tasi bajarildi",
+    "solve": "Yechish",
+    "restart": "Qayta boshlash",
+    "add": "Charxlashga qo'shish",
+    "addHint": "1, 3, 7 va 21 kunlik oraliq bilan qayta yechish uchun qo'shish",
+    "inList": "Charxlashda",
+    "remove": "Charxlashdan olib tashlash",
+    "removeConfirm": "Charxlashdan olib tashlansinmi? Bajarilgan takrorlar ham o'chadi.",
+    "actionError": "Bajarilmadi. Qayta urinib ko'ring.",
+    "counted": "Takror hisoblandi. Barakalla!",
+    "dueCount": "{count} ta masalani bugun charxlash kerak",
+    "login": "Kirish",
+    "loadError": "Ro'yxat yuklanmadi.",
+    "retry": "Qayta urinish",
+    "toProblems": "Masalalarga o'tish",
+    "showOld": "Eski kod"
   }
 }

@@ -64,5 +64,6 @@ export const routing = defineRouting({
 		"/masalalar/[slug]": "/masalalar/[slug]",
 		"/kirish": "/kirish",
 		"/profil": "/profil",
+		"/charxlash": "/charxlash",
 	},
 });

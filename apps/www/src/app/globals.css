@@ -122,12 +122,63 @@
 }
 
 /*
+ * Charxlash chaqmog'i: uzoq tinch turadi, keyin qisqa "uradi". Doimiy
+ * miltillash masala o'qiyotgan odamni chalg'itardi.
+ */
+.bnry-bolt {
+	transform-origin: 50% 40%;
+	animation: bnry-bolt 2.8s ease-out infinite;
+}
+
+@keyframes bnry-bolt {
+	0%,
+	62%,
+	100% {
+		transform: none;
+		filter: drop-shadow(0 0 1px currentColor);
+	}
+	68% {
+		transform: translateY(-4px) scale(0.92) rotate(6deg);
+		filter: none;
+	}
+	74% {
+		transform: translateY(2px) scale(1.28) rotate(-7deg);
+		filter: drop-shadow(0 0 7px currentColor);
+	}
+	80% {
+		transform: scale(0.96) rotate(4deg);
+		filter: drop-shadow(0 0 2px currentColor);
+	}
+	86% {
+		transform: scale(1.1);
+		filter: drop-shadow(0 0 5px currentColor);
+	}
+}
+
+/* Zarbdan tarqalgan halqa — chaqmoq bilan bir ritmda. */
+.bnry-due {
+	animation: bnry-due 2.8s ease-out infinite;
+}
+
+@keyframes bnry-due {
+	0%,
+	73% {
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gold) 55%, transparent);
+	}
+	100% {
+		box-shadow: 0 0 0 9px transparent;
+	}
+}
+
+/*
  * Harakatni kamaytirish so'ralgan bo'lsa (`prefers-reduced-motion`),
  * animatsiya to'xtaydi va faqat birinchi raqam ko'rinadi. Loader
  * baribir "yuklanyapti" deb turadi — bu ma'lumot `aria-label` da,
  * harakatda emas.
  */
 @media (prefers-reduced-motion: reduce) {
+	.bnry-bolt,
+	.bnry-due,
 	.bnry-bulb,
 	.bnry-sweep,
 	.bnry-roll {
