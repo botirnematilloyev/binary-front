@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Point, Rect } from "../geometry";
 import { levelOf, STROKES, type Level } from "../style";
 import { COLOR_NAMES, type BoardTheme } from "../theme";
+import type { LabelSlot } from "./label";
 
 /** Buzilgan yoki yasama faylda cheksiz koordinata kelmasin. */
 export const coordinate = z.number().min(-1e6).max(1e6);
@@ -37,6 +38,13 @@ export interface ShapeDef<E> {
 	resize(element: E, from: Rect, to: Rect): E;
 	level(element: E): Level | null;
 	withLevel(element: E, level: Level): E;
+	/** Ichida tahrirlanadigan yozuvi bor shakllarda. */
+	label?: {
+		/** Shu nuqtaga tegishli yozuv. */
+		at(element: E, point: Point): LabelSlot | null;
+		slot(element: E, key: number): LabelSlot | null;
+		write(element: E, key: number, text: string): E;
+	};
 }
 
 /** `stroke` li shakllar uchun umumiy qism. */

@@ -10,6 +10,9 @@ export type Level = (typeof LEVELS)[number];
 export const STROKES: Record<Level, number> = { thin: 2, medium: 4, thick: 7 };
 export const FONT_SIZES: Record<Level, number> = { thin: 18, medium: 26, thick: 40 };
 
+/** Massiv katagi balandligi va tugun diametri. */
+export const SHAPE_SIZES: Record<Level, number> = { thin: 44, medium: 60, thick: 84 };
+
 export interface BoardStyle {
 	color: ColorName;
 	level: Level;

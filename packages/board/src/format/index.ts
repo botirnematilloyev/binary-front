@@ -30,8 +30,16 @@ export function serializeScene(scene: Scene): SceneFile {
 	return { version: FORMAT_VERSION, elements: scene.map(sortKeys) };
 }
 
+function isObject(value: unknown): value is object {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function sortKeys<T extends object>(value: T): T {
-	return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) as T;
+	return Object.fromEntries(
+		Object.entries(value)
+			.sort(([a], [b]) => (a < b ? -1 : 1))
+			.map(([key, inner]) => [key, isObject(inner) ? sortKeys(inner) : inner]),
+	) as T;
 }
 
 /**

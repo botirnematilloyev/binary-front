@@ -355,6 +355,38 @@
     "conflictText": "Which drawing should stay? The other one will be deleted.",
     "conflictMine": "On this device",
     "conflictServer": "On the server",
-    "version": "{date} · {count, plural, one {# element} other {# elements}}"
+    "version": "{date} · {count, plural, one {# element} other {# elements}}",
+    "node": "Node",
+    "structures": {
+      "title": "Array, tree, graph",
+      "kind": "Type",
+      "kinds": {
+        "auto": "Sample",
+        "array": "Array",
+        "table": "Table",
+        "tree": "Tree",
+        "graph": "Graph"
+      },
+      "hints": {
+        "auto": "A row of numbers becomes an array, equal rows become a table.",
+        "array": "Type the values: 3 1 4 1 5. For an empty array: 1x8.",
+        "table": "One table row per line. For an empty table: 4x6.",
+        "tree": "Edges (two nodes per line), or a binary tree on one line: 1 2 3 null 5.",
+        "graph": "One edge per line: 1 2, or with a weight: 1 2 7."
+      },
+      "input": "Data",
+      "sample": "Sample {number}",
+      "directed": "Directed",
+      "insert": "Put on the board",
+      "close": "Close",
+      "columns": "Columns",
+      "rows": "Rows",
+      "errors": {
+        "empty": "Enter some data first.",
+        "tooBig": "Too big: arrays and tables go up to 50 cells per side, trees and graphs up to 60 nodes.",
+        "notEdges": "Each line needs two nodes and, optionally, a weight.",
+        "notTree": "This isn't a tree: it has a cycle or a disconnected node."
+      }
+    }
   }
 }

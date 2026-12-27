@@ -132,7 +132,7 @@ describe("yangi shakllar", () => {
 });
 
 describe("tutqichlar", () => {
-	const corner = (elements: BoardElement[]) => handlesFor(elements, 1).at(-1)!;
+	const corner = (elements: BoardElement[]) => handlesFor(elements, 1, () => undefined).at(-1)!;
 
 	it("burchak tortilganda qarama-qarshisi joyida qoladi", () => {
 		const handle = corner([rect]);
@@ -152,7 +152,7 @@ describe("tutqichlar", () => {
 	});
 
 	it("strelkaning ikki uchi bor, Shift burchakni yaxlitlaydi", () => {
-		const handles = handlesFor([arrow], 1);
+		const handles = handlesFor([arrow], 1, () => undefined);
 		expect(handles).toHaveLength(2);
 		const [next] = handles[1]!.drag({ x: 80, y: 6 }, true);
 		expect(next).toMatchObject({ x: 0, y: 0, dy: 0 });

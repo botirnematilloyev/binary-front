@@ -1,5 +1,6 @@
 import { expand, union, type Point, type Rect } from "./geometry";
-import { endsOf, frameOf, resizeElement, withEnds, type BoardElement } from "./shapes";
+import { relink, type LinkEnd } from "./links";
+import { endsOf, frameOf, resizeElement, withEnds, type BoardElement, type Link } from "./shapes";
 
 /** Tanlovni o'zgartiradigan nuqta: ramka burchagi yoki chiziq uchi. */
 export interface Handle {
@@ -17,29 +18,36 @@ const MIN_SCREEN_SIZE = 24;
 /** Shakl nolga yig'ilib, qayta tutib bo'lmaydigan bo'lib qolmasin. */
 const MIN_SIZE = 4;
 const SNAP = Math.PI / 12;
+const RIGID: ReadonlySet<BoardElement["type"]> = new Set(["text", "grid", "node"]);
 
-export function handlesFor(elements: readonly BoardElement[], zoom: number): Handle[] {
+/** Chiziq uchi shu nuqtada nimaga yopishadi; `other` — ikkinchi uchi. */
+export type FindLink = (point: Point, other: Point) => Link | undefined;
+
+export function handlesFor(
+	elements: readonly BoardElement[],
+	zoom: number,
+	findLink: FindLink,
+): Handle[] {
 	const only = elements.length === 1 ? elements[0] : undefined;
 	if (only?.type === "line" || only?.type === "arrow") {
 		const { start, end } = endsOf(only);
-		return [
-			{
-				point: start,
-				cursor: "move",
-				drag: (to, snap) => [withEnds(only, snap ? snapAngle(end, to) : to, end)],
+		const handle = (point: Point, other: Point, side: LinkEnd): Handle => ({
+			point,
+			cursor: "move",
+			drag(to, snap) {
+				// Shift — aniq burchak kerak: shaklga yopishsa, u buzilardi.
+				const at = snap ? snapAngle(other, to) : to;
+				const linked = relink(only, side, snap ? undefined : findLink(at, other));
+				return [side === "from" ? withEnds(linked, at, other) : withEnds(linked, other, at)];
 			},
-			{
-				point: end,
-				cursor: "move",
-				drag: (to, snap) => [withEnds(only, start, snap ? snapAngle(start, to) : to)],
-			},
-		];
+		});
+		return [handle(start, end, "from"), handle(end, start, "to")];
 	}
 
 	const frame = union(elements.map(frameOf));
 	if (frame === null || Math.max(frame.w, frame.h) * zoom < MIN_SCREEN_SIZE) return [];
-	// Matnni cho'zib bo'lmaydi, u bor joyda nisbat doim saqlanadi.
-	const hasText = elements.some((el) => el.type === "text");
+	// Matn, katak va tugun cho'zilmaydi, ular bor joyda nisbat doim saqlanadi.
+	const rigid = elements.some((el) => RIGID.has(el.type));
 	const gap = FRAME_GAP / zoom;
 
 	return ([-1, 1] as const).flatMap((sx) =>
@@ -54,7 +62,7 @@ export function handlesFor(elements: readonly BoardElement[], zoom: number): Han
 				drag(to, keepRatio) {
 					// Tutqich burchakdan `gap` ga uzoq — shakl unga sakramasin.
 					const target = { x: to.x - sx * gap, y: to.y - sy * gap };
-					const next = stretch(frame, sx, sy, target, keepRatio || hasText);
+					const next = stretch(frame, sx, sy, target, keepRatio || rigid);
 					return elements.map((el) => resizeElement(el, frame, next));
 				},
 			};

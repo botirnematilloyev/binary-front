@@ -1,4 +1,4 @@
-import { createBoxTool, createLineTool } from "./draw";
+import { createBoxTool, createLineTool, createNodeTool } from "./draw";
 import { createEraserTool } from "./eraser";
 import { createHandTool } from "./hand";
 import { createPenTool } from "./pen";
@@ -15,6 +15,7 @@ export const TOOL_IDS = [
 	"rect",
 	"diamond",
 	"ellipse",
+	"node",
 	"arrow",
 	"line",
 	"pen",
@@ -31,6 +32,7 @@ export function createTools(): Record<ToolId, Tool> {
 		rect: createBoxTool("rect"),
 		diamond: createBoxTool("diamond"),
 		ellipse: createBoxTool("ellipse"),
+		node: createNodeTool(),
 		arrow: createLineTool("arrow"),
 		line: createLineTool("line"),
 		pen: createPenTool(),
@@ -49,6 +51,7 @@ export const TOOL_KEYS: Record<ToolId, string> = {
 	rect: "KeyR",
 	diamond: "KeyD",
 	ellipse: "KeyO",
+	node: "KeyN",
 	arrow: "KeyA",
 	line: "KeyL",
 	pen: "KeyP",

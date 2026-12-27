@@ -47,6 +47,19 @@ export const EllipseIcon = () => (
 	</Icon>
 );
 
+export const NodeIcon = () => (
+	<Icon>
+		<circle cx="12" cy="12" r="8.5" />
+		<path d="M10.5 9.5L12.5 8v8" />
+	</Icon>
+);
+
+export const StructureIcon = () => (
+	<Icon>
+		<path d="M3 4h18v6H3zM9 4v6M15 4v6M6 14v6M3 17h6M14 17h7M17.5 13.5v7" />
+	</Icon>
+);
+
 export const ArrowIcon = () => (
 	<Icon>
 		<path d="M4 12h16M14 6l6 6-6 6" />

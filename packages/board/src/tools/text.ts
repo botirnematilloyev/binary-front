@@ -1,3 +1,4 @@
+import { labelAt } from "../shapes";
 import type { Tool } from "./tool";
 
 export function createTextTool(): Tool {
@@ -9,7 +10,10 @@ export function createTextTool(): Tool {
 		// ochilgan matn maydoni darhol yopilib qolardi.
 		onUp({ scene }, editor) {
 			const hit = editor.hit(scene);
-			editor.startText(hit?.type === "text" ? hit : scene);
+			// Chiziq bunga kirmaydi: uning yonidan oddiy matn boshlash kerak bo'ladi.
+			const slot = hit?.type === "grid" || hit?.type === "node" ? labelAt(hit, scene) : null;
+			if (hit !== null && slot !== null) editor.startLabel(hit, slot.key);
+			else editor.startText(hit?.type === "text" ? hit : scene);
 		},
 		onCancel() {},
 	};

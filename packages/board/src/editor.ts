@@ -1,7 +1,8 @@
 import { pan, toScene, zoomTo, type Camera } from "./camera";
-import { distance, expand, round, union, type Point, type Rect } from "./geometry";
+import { distance, expand, intersects, round, union, type Point, type Rect } from "./geometry";
 import { handlesFor, selectionFrame, type Handle } from "./handles";
 import { History } from "./history";
+import { isSegment, linkAt, mapLinks, routeLine, withFollowers } from "./links";
 import {
 	addPatch,
 	applyPatch,
@@ -15,9 +16,15 @@ import {
 	boundsOf,
 	elementLevel,
 	hitElement,
+	labelAt,
+	labelSlot,
 	LINE_HEIGHT,
+	resizeGrid,
 	restyleElement,
+	writeLabel,
 	type BoardElement,
+	type LabelSlot,
+	type Link,
 	type TextElement,
 } from "./shapes";
 import { FONT_SIZES, levelOf, type BoardStyle, type Level } from "./style";
@@ -35,11 +42,21 @@ export interface EditorState {
 	/** Tanlangan elementlarniki, tanlov bo'lmasa — keyingisi uchun. `null` — har xil. */
 	color: ColorName | null;
 	level: Level | null;
+	/** Bitta jadval tanlangan bo'lsa — uning o'lchami. */
+	gridCols: number | null;
+	gridRows: number | null;
 }
 
 /** Yozilayotgan matn. Maydonni `BoardView` ko'rsatadi. */
 export interface TextDraft extends Pick<TextElement, "id" | "x" | "y" | "text" | "size" | "color"> {
 	isNew: boolean;
+}
+
+/** Katak, tugun yoki chiziqdagi yozuv tahriri. */
+export interface LabelDraft {
+	id: string;
+	color: ColorName;
+	slot: LabelSlot;
 }
 
 /** Bosish uchun chidamlilik, ekran pikselida. Barmoq sichqonchadan yo'g'on. */
@@ -62,6 +79,8 @@ export class BoardEditor {
 	private marqueeRect: Rect | null = null;
 	private erasingIds: ReadonlySet<string> = NOTHING;
 	private textDraft: TextDraft | null = null;
+	private labelDraft: LabelDraft | null = null;
+	private index: { scene: Scene; byId: ReadonlyMap<string, BoardElement> } | null = null;
 	private currentStyle: BoardStyle = { color: "fg", level: "thin" };
 	private coarse = false;
 
@@ -116,6 +135,20 @@ export class BoardEditor {
 		return this.textDraft;
 	}
 
+	get editingLabel(): LabelDraft | null {
+		return this.labelDraft;
+	}
+
+	readonly find = (id: string): BoardElement | undefined => {
+		if (this.index?.scene !== this.current) {
+			this.index = { scene: this.current, byId: new Map(this.current.map((el) => [el.id, el])) };
+		}
+		return this.index.byId.get(id);
+	};
+
+	readonly linkAt = (point: Point, other: Point): Link | undefined =>
+		linkAt(this.current, point, other, this.tolerance());
+
 	/** Keyingi chiziladigan element uchun. */
 	get style(): BoardStyle {
 		return this.currentStyle;
@@ -135,7 +168,7 @@ export class BoardEditor {
 	}
 
 	handles(): Handle[] {
-		return handlesFor(this.selectedElements(), this.currentCamera.zoom);
+		return handlesFor(this.selectedElements(), this.currentCamera.zoom, this.linkAt);
 	}
 
 	handleAt(point: Point): Handle | null {
@@ -201,9 +234,20 @@ export class BoardEditor {
 			canUndo: this.history.canUndo,
 			canRedo: this.history.canRedo,
 			selectedCount: this.selected.size,
-			editingText: this.textDraft !== null,
+			editingText: this.textDraft !== null || this.labelDraft !== null,
 			...this.shownStyle(),
+			...this.shownGrid(),
 		};
+	}
+
+	private selectedGrid() {
+		const [only, more] = this.current.filter((el) => this.selected.has(el.id));
+		return more === undefined && only?.type === "grid" ? only : null;
+	}
+
+	private shownGrid(): Pick<EditorState, "gridCols" | "gridRows"> {
+		const grid = this.selected.size === 1 ? this.selectedGrid() : null;
+		return { gridCols: grid?.cols ?? null, gridRows: grid?.rows ?? null };
 	}
 
 	private shownStyle(): Pick<EditorState, "color" | "level"> {
@@ -224,11 +268,12 @@ export class BoardEditor {
 	// ---- sahnani o'zgartirish: har chaqiruv — bitta undo qadami ----
 
 	add(element: BoardElement): void {
-		this.commit(addPatch(this.current, element));
+		const routed = isSegment(element) ? routeLine(element, this.find) : element;
+		this.commit(addPatch(this.current, routed));
 	}
 
 	update(elements: readonly BoardElement[]): void {
-		this.commit(updatePatch(this.current, elements));
+		this.commit(updatePatch(this.current, withFollowers(this.current, this.find, elements)));
 	}
 
 	remove(ids: ReadonlySet<string>): void {
@@ -238,6 +283,12 @@ export class BoardEditor {
 	removeSelected(): void {
 		this.cancel();
 		this.remove(this.selected);
+	}
+
+	/** Tanlangan jadvalga ustun yoki qator qo'shish (manfiy — olish). */
+	resizeGrid(cols: number, rows: number): void {
+		const grid = this.selectedGrid();
+		if (grid !== null) this.update([resizeGrid(grid, cols, rows)]);
 	}
 
 	/** Tanlangan elementlarga va keyingi chiziladiganlarga. */
@@ -256,9 +307,14 @@ export class BoardEditor {
 		if (box === null) return;
 		const dx = center === undefined ? PASTE_OFFSET : center.x - box.x - box.w / 2;
 		const dy = center === undefined ? PASTE_OFFSET : center.y - box.y - box.h / 2;
+		// Nusxadagi chiziqlar nusxadagi shakllarga ulanadi, asliga emas.
+		const ids = new Map(elements.map((el) => [el.id, createId()]));
 		const copies = elements.map((el) => ({
-			...el,
-			id: createId(),
+			...mapLinks(el, (link) => {
+				const id = ids.get(link.id);
+				return id === undefined ? undefined : { ...link, id };
+			}),
+			id: ids.get(el.id)!,
 			x: round(el.x + dx),
 			y: round(el.y + dy),
 		}));
@@ -267,6 +323,23 @@ export class BoardEditor {
 			copies.map((after, i) => ({ index: this.current.length + i, before: null, after })),
 		);
 		this.select(copies.map((el) => el.id));
+	}
+
+	/** Ko'rinayotgan joyning o'rtasiga, u band bo'lsa — bor chizmaning ostiga. */
+	place(elements: readonly BoardElement[]): void {
+		const box = union(elements.map(boundsOf));
+		if (box === null) return;
+		const center = toScene(this.currentCamera, this.center());
+		const target = expand({ x: center.x - box.w / 2, y: center.y - box.h / 2, w: box.w, h: box.h }, PASTE_OFFSET);
+		const taken = this.current.map(boundsOf);
+		// Har qadam kamida bitta to'siqdan pastga tushadi, ya'ni tugaydi.
+		for (;;) {
+			const hit = union(taken.filter((rect) => intersects(rect, target)));
+			if (hit === null) break;
+			target.y = hit.y + hit.h + 1;
+		}
+		this.insertCopies(elements, { x: center.x, y: target.y + target.h / 2 });
+		this.reveal(target);
 	}
 
 	duplicateSelected(): void {
@@ -314,7 +387,7 @@ export class BoardEditor {
 	}
 
 	setPreview(elements: readonly BoardElement[]): void {
-		this.previewElements = elements;
+		this.previewElements = withFollowers(this.current, this.find, elements);
 		this.changed();
 	}
 
@@ -374,13 +447,56 @@ export class BoardEditor {
 		this.changed();
 	}
 
-	/** Matn ustida — tahrirlash, bo'sh joyda — yangi matn. */
+	// ---- yozuv ----
+
+	startLabel(target: BoardElement, key: number): void {
+		const slot = labelSlot(target, key);
+		if (slot === null) return;
+		this.cancel();
+		this.selected = new Set([target.id]);
+		this.labelDraft = { id: target.id, color: target.color, slot };
+		this.changed();
+	}
+
+	/** `advance` — keyingi katakka o'tish: massiv ketma-ket to'ldiriladi. */
+	finishLabel(text: string, advance: boolean): void {
+		const draft = this.labelDraft;
+		if (draft === null) return;
+		this.labelDraft = null;
+		const before = this.find(draft.id);
+		if (before !== undefined && text !== draft.slot.text) {
+			this.update([writeLabel(before, draft.slot.key, text)]);
+		}
+		const after = this.find(draft.id);
+		if (advance && after !== undefined && draft.slot.next !== null) {
+			this.startLabel(after, draft.slot.next);
+			return;
+		}
+		// Tugun asbobi hali tanlangan bo'lsa, tanlov uning ishiga xalaqit beradi.
+		if (this.toolId !== "select") this.selected = NOTHING;
+		this.changed();
+	}
+
+	/** Tanlangan yagona elementning yozuvi — klaviaturadan. */
+	editSelected(): boolean {
+		const [only, more] = this.selectedElements();
+		if (only === undefined || more !== undefined) return false;
+		if (only.type === "text") this.startText(only);
+		else this.startLabel(only, 0);
+		return this.textDraft !== null || this.labelDraft !== null;
+	}
+
+	/** Matn yoki yozuv ustida — tahrirlash, bo'sh joyda — yangi matn. */
 	doubleClick(screen: Point): void {
 		if (this.toolId !== "select" || this.active !== null) return;
 		const point = toScene(this.currentCamera, screen);
 		const hit = this.hit(point);
 		if (hit === null) this.startText(point);
 		else if (hit.type === "text") this.startText(hit);
+		else {
+			const slot = labelAt(hit, point);
+			if (slot !== null) this.startLabel(hit, slot.key);
+		}
 	}
 
 	// ---- asbob va harakat ----
@@ -463,6 +579,21 @@ export class BoardEditor {
 
 	resetZoom(): void {
 		this.setCamera(zoomTo(this.currentCamera, 1, this.center()));
+	}
+
+	/** Ko'rinmayotgan bo'lsa — kamera shu joyga suriladi, sig'masa uzoqlashadi. */
+	private reveal(rect: Rect): void {
+		const { width, height } = this.viewport;
+		if (width === 0 || height === 0) return;
+		// Yuqorida va pastda panellar turadi.
+		const box = expand(rect, 70);
+		const zoom = Math.min(this.currentCamera.zoom, width / rect.w, height / box.h);
+		const fitted = zoomTo({ x: 0, y: 0, zoom: 1 }, zoom, { x: 0, y: 0 }).zoom;
+		this.setCamera({
+			zoom: fitted,
+			x: rect.x + rect.w / 2 - width / 2 / fitted,
+			y: rect.y + rect.h / 2 - height / 2 / fitted,
+		});
 	}
 
 	/** Hamma chizma ko'rinsin. Kichik chizma kattalashtirilmaydi. */

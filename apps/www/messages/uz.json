@@ -355,6 +355,38 @@
     "conflictText": "Qaysi chizma qolsin? Tanlanmagani o'chiriladi.",
     "conflictMine": "Shu qurilmadagi",
     "conflictServer": "Serverdagi",
-    "version": "{date} · {count} ta element"
+    "version": "{date} · {count} ta element",
+    "node": "Tugun",
+    "structures": {
+      "title": "Massiv, daraxt, graf",
+      "kind": "Turi",
+      "kinds": {
+        "auto": "Namuna",
+        "array": "Massiv",
+        "table": "Jadval",
+        "tree": "Daraxt",
+        "graph": "Graf"
+      },
+      "hints": {
+        "auto": "Sonlar qatori massivga, bir xil qatorlar jadvalga aylanadi.",
+        "array": "Qiymatlarni yozing: 3 1 4 1 5. Bo'sh massiv uchun 1x8.",
+        "table": "Har qator alohida satrda. Bo'sh jadval uchun 4x6.",
+        "tree": "Qirralar (har satrda ikkita tugun) yoki ikkilik daraxt bitta satrda: 1 2 3 null 5.",
+        "graph": "Har satrda bitta qirra: 1 2 yoki og'irligi bilan 1 2 7."
+      },
+      "input": "Ma'lumot",
+      "sample": "{number}-namuna",
+      "directed": "Yo'nalishli",
+      "insert": "Doskaga qo'yish",
+      "close": "Yopish",
+      "columns": "Ustun",
+      "rows": "Qator",
+      "errors": {
+        "empty": "Avval ma'lumot kiriting.",
+        "tooBig": "Juda katta: massiv va jadval 50 katakkacha, daraxt va graf 60 tugungacha.",
+        "notEdges": "Har satrda ikkita tugun bo'lishi kerak, xohlasangiz og'irligi bilan.",
+        "notTree": "Bu daraxt emas: sikl bor yoki bog'lanmagan tugun qolgan."
+      }
+    }
   }
 }

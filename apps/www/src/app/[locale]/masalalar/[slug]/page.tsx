@@ -96,6 +96,7 @@ export default async function ProblemPage({ params }: PageProps) {
 			<ProblemWorkspace
 				problemId={problem.id}
 				slug={slug}
+				samples={problem.samples.map((sample) => sample.input)}
 				solution={
 					<SubmitPanel
 						slug={slug}
