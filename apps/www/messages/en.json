@@ -333,6 +333,28 @@
       "thin": "Thin",
       "medium": "Medium",
       "thick": "Thick"
-    }
+    },
+    "title": "Board",
+    "open": "Board",
+    "openHint": "A board to sketch and think through your solution",
+    "close": "Back to code",
+    "statusSaved": "Saved",
+    "statusLocalOnly": "Saved on this device only",
+    "statusFailed": "Couldn't save",
+    "statusTooLarge": "The board is too large, so recent changes aren't fully saved. Delete what you don't need.",
+    "loadError": "The board didn't load. Try again.",
+    "retry": "Try again",
+    "unreadable": "This board was saved by a newer version of the site. Refresh the page.",
+    "reload": "Refresh page",
+    "oldTitle": "You have an old drawing for this problem",
+    "oldText": "Last changed: {date}. When reviewing, it helps more to work the solution out from scratch.",
+    "startClean": "Start clean",
+    "openOld": "Open old board",
+    "clearConfirm": "The old drawing will be permanently deleted. Continue?",
+    "conflictTitle": "The board was also changed elsewhere",
+    "conflictText": "Which drawing should stay? The other one will be deleted.",
+    "conflictMine": "On this device",
+    "conflictServer": "On the server",
+    "version": "{date} · {count, plural, one {# element} other {# elements}}"
   }
 }

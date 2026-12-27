@@ -73,8 +73,13 @@ export class BoardView {
 		this.schedule();
 	}
 
+	/** Yozilayotgan matnni sahnaga o'tkazish — sahifa yopilayotganda. */
+	commitText(): void {
+		this.input?.finish();
+	}
+
 	dispose(): void {
-		this.input?.finish(); // yozilayotgan matn yo'qolmasin
+		this.commitText();
 		this.editor.cancel();
 		this.abort.abort();
 		this.resize.disconnect();

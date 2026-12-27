@@ -333,6 +333,28 @@
       "thin": "Ingichka",
       "medium": "O'rtacha",
       "thick": "Qalin"
-    }
+    },
+    "title": "Doska",
+    "open": "Doska",
+    "openHint": "Yechimni chizib, o'ylab ko'rish uchun doska",
+    "close": "Kodga qaytish",
+    "statusSaved": "Saqlandi",
+    "statusLocalOnly": "Faqat shu qurilmada saqlandi",
+    "statusFailed": "Saqlab bo'lmadi",
+    "statusTooLarge": "Doska juda katta — oxirgi o'zgarishlar to'liq saqlanmayapti. Ortiqchasini o'chiring.",
+    "loadError": "Doska yuklanmadi. Qayta urinib ko'ring.",
+    "retry": "Qayta urinish",
+    "unreadable": "Bu doska saytning yangiroq versiyasida saqlangan. Sahifani yangilang.",
+    "reload": "Sahifani yangilash",
+    "oldTitle": "Bu masalada eski chizmangiz bor",
+    "oldText": "Oxirgi o'zgarish: {date}. Charxlashda yechimni noldan o'ylab topish foydaliroq.",
+    "startClean": "Toza boshlash",
+    "openOld": "Eski doskani ochish",
+    "clearConfirm": "Eski chizma butunlay o'chiriladi va qaytarib bo'lmaydi. Davom etilsinmi?",
+    "conflictTitle": "Doska boshqa joyda ham o'zgargan",
+    "conflictText": "Qaysi chizma qolsin? Tanlanmagani o'chiriladi.",
+    "conflictMine": "Shu qurilmadagi",
+    "conflictServer": "Serverdagi",
+    "version": "{date} · {count} ta element"
   }
 }

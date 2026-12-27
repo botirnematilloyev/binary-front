@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { BoardEditor, BoardView } from "@binary/board";
+import { BoardView, type BoardEditor } from "@binary/board";
 import { onThemeChange, readBoardTheme } from "../read-theme";
 import { BoardActions } from "./board-actions";
 import { BoardStylePanel } from "./board-style";
@@ -10,21 +10,29 @@ import { BoardToolbar } from "./board-toolbar";
 import { BoardZoom } from "./board-zoom";
 
 /** Ota elementning balandligini to'ldiradi. */
-export function BoardCanvas() {
+export function BoardCanvas({ editor, visible }: { editor: BoardEditor; visible: boolean }) {
 	const t = useTranslations("board");
 	const hostRef = useRef<HTMLDivElement>(null);
-	const [editor] = useState(() => new BoardEditor());
 
 	useEffect(() => {
 		const host = hostRef.current;
 		if (host === null) return;
 		const view = new BoardView(host, editor, readBoardTheme());
 		const stop = onThemeChange(() => view.setTheme(readBoardTheme()));
+		// `capture`: yozilayotgan matn sessiya saqlashidan OLDIN sahnaga o'tsin.
+		const commit = () => view.commitText();
+		window.addEventListener("pagehide", commit, true);
 		return () => {
+			window.removeEventListener("pagehide", commit, true);
 			stop();
 			view.dispose();
 		};
 	}, [editor]);
+
+	// Ochilgan zahoti tugmalar (R, P, T...) ishlasin.
+	useEffect(() => {
+		if (visible) hostRef.current?.focus({ preventScroll: true });
+	}, [visible]);
 
 	/*
 	 * Sichqoncha bilan tugma bosilgach fokus doskaga qaytadi: aks holda

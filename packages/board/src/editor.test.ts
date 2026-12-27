@@ -160,6 +160,18 @@ describe("kamera va holat", () => {
 		expect(editor.getState().tool).toBe("pen");
 	});
 
+	it("saqlangan chizma birinchi ko'rinishda bir marta ekranga sig'diriladi", () => {
+		const editor = new BoardEditor([rect("a", 5000, 5000, 100, 100)]);
+		editor.setViewport(0, 0);
+		editor.setViewport(800, 600);
+		expect(editor.camera).toEqual({ x: 5050 - 400, y: 5050 - 300, zoom: 1 });
+		editor.panBy(10, 0);
+		const { camera } = editor;
+		editor.setViewport(0, 0); // yashirildi va qaytdi
+		editor.setViewport(700, 600);
+		expect(editor.camera).toBe(camera);
+	});
+
 	it("hammasini ko'rsatish chizmani ekranga sig'diradi", () => {
 		const editor = new BoardEditor([rect("a", -1000, -1000, 4000, 100)]);
 		editor.setViewport(800, 600);

@@ -176,3 +176,12 @@ describe("format", () => {
 		expect(parseScene(value)).toBeNull();
 	});
 });
+
+describe("format matni", () => {
+	it("qayta o'qilgan chizma aynan o'sha matnni beradi", () => {
+		const reversed = Object.fromEntries(Object.entries(rect).reverse()) as BoardElement;
+		const text = JSON.stringify(serializeScene([reversed]));
+		expect(JSON.stringify(serializeScene(parseScene(JSON.parse(text))!))).toBe(text);
+		expect(JSON.stringify(serializeScene([rect]))).toBe(text);
+	});
+});

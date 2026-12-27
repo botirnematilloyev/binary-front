@@ -8,18 +8,30 @@ import { elementSchema } from "../shapes";
  */
 export const FORMAT_VERSION = 1;
 
+/** Bundan ko'pi o'qilmaydi, ya'ni saqlanmasligi ham kerak. */
+export const MAX_ELEMENTS = 5_000;
+
 const fileSchema = z.object({
 	version: z.literal(FORMAT_VERSION),
 	elements: z
 		.array(elementSchema)
-		.max(5_000)
+		.max(MAX_ELEMENTS)
 		.refine((elements) => new Set(elements.map((el) => el.id)).size === elements.length),
 });
 
 export type SceneFile = z.infer<typeof fileSchema>;
 
+/**
+ * Bir xil chizma har doim bir xil JSON beradi: maydonlar alifbo
+ * tartibida. Aks holda endigina chizilgan element va uning qayta
+ * o'qilgan nusxasi boshqa-boshqa matn bo'lib, "o'zgargan" ko'rinardi.
+ */
 export function serializeScene(scene: Scene): SceneFile {
-	return { version: FORMAT_VERSION, elements: [...scene] };
+	return { version: FORMAT_VERSION, elements: scene.map(sortKeys) };
+}
+
+function sortKeys<T extends object>(value: T): T {
+	return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) as T;
 }
 
 /**
