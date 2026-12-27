@@ -22,6 +22,7 @@ COPY package.json package-lock.json ./
 COPY apps/www/package.json apps/www/
 COPY apps/admin/package.json apps/admin/
 COPY packages/api/package.json packages/api/
+COPY packages/board/package.json packages/board/
 COPY packages/session/package.json packages/session/
 COPY packages/tokens/package.json packages/tokens/
 COPY packages/ui/package.json packages/ui/

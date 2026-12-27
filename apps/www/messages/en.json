@@ -299,5 +299,40 @@
     "retry": "Try again",
     "toProblems": "Go to problems",
     "showOld": "Old code"
+  },
+  "board": {
+    "label": "Drawing board",
+    "tools": "Tools",
+    "select": "Select",
+    "hand": "Pan",
+    "rect": "Rectangle",
+    "pen": "Pen",
+    "undo": "Undo",
+    "redo": "Redo",
+    "delete": "Delete",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomReset": "Actual size",
+    "zoomFit": "Show everything",
+    "diamond": "Diamond",
+    "ellipse": "Ellipse",
+    "arrow": "Arrow",
+    "line": "Line",
+    "text": "Text",
+    "eraser": "Eraser",
+    "duplicate": "Duplicate",
+    "style": "Style",
+    "colors": {
+      "fg": "Default colour",
+      "accent": "Blue",
+      "success": "Green",
+      "danger": "Red",
+      "warning": "Yellow"
+    },
+    "levels": {
+      "thin": "Thin",
+      "medium": "Medium",
+      "thick": "Thick"
+    }
   }
 }
