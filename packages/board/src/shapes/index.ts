@@ -4,19 +4,26 @@ import type { BoardStyle, Level } from "../style";
 import type { BoardTheme } from "../theme";
 import { diamondShape, type DiamondElement } from "./diamond";
 import { ellipseShape, type EllipseElement } from "./ellipse";
+import { gridShape, type GridElement } from "./grid";
+import type { LabelSlot } from "./label";
 import { arrowShape, lineShape, type ArrowElement, type LineElement } from "./line";
+import { nodeShape, type NodeElement } from "./node";
 import { penShape, type PenElement } from "./pen";
 import { rectShape, type RectElement } from "./rect";
 import type { ShapeDef } from "./shape";
 import { textShape, type TextElement } from "./text";
 
-export { endsOf, withEnds } from "./line";
+export { cellAt, cellRect, MAX_SIDE, resizeGrid } from "./grid";
+export { MAX_LABEL, type LabelSlot } from "./label";
+export { endsOf, withEnds, type Link } from "./line";
 export { fontOf, FONT_WEIGHT, LINE_HEIGHT, MAX_TEXT, measureText } from "./text";
 export type {
 	ArrowElement,
 	DiamondElement,
 	EllipseElement,
+	GridElement,
 	LineElement,
+	NodeElement,
 	PenElement,
 	RectElement,
 	TextElement,
@@ -29,7 +36,9 @@ export type BoardElement =
 	| LineElement
 	| ArrowElement
 	| PenElement
-	| TextElement;
+	| TextElement
+	| GridElement
+	| NodeElement;
 
 type Shapes = { [T in BoardElement["type"]]: ShapeDef<Extract<BoardElement, { type: T }>> };
 
@@ -42,6 +51,8 @@ const SHAPES: Shapes = {
 	arrow: arrowShape,
 	pen: penShape,
 	text: textShape,
+	grid: gridShape,
+	node: nodeShape,
 };
 
 export const elementSchema: z.ZodType<BoardElement> = z.union([
@@ -52,6 +63,8 @@ export const elementSchema: z.ZodType<BoardElement> = z.union([
 	arrowShape.schema,
 	penShape.schema,
 	textShape.schema,
+	gridShape.schema,
+	nodeShape.schema,
 ]);
 
 /*
@@ -77,6 +90,18 @@ export function resizeElement(el: BoardElement, from: Rect, to: Rect): BoardElem
 
 export function elementLevel(el: BoardElement): Level | null {
 	return shapeOf(el).level(el);
+}
+
+export function labelAt(el: BoardElement, point: Point): LabelSlot | null {
+	return shapeOf(el).label?.at(el, point) ?? null;
+}
+
+export function labelSlot(el: BoardElement, key: number): LabelSlot | null {
+	return shapeOf(el).label?.slot(el, key) ?? null;
+}
+
+export function writeLabel(el: BoardElement, key: number, text: string): BoardElement {
+	return shapeOf(el).label?.write(el, key, text) ?? el;
 }
 
 /** O'zgarish bo'lmasa, elementning o'zi qaytadi. */

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { COLOR_NAMES, LEVELS, type BoardEditor, type ColorName, type Level } from "@binary/board";
+import { COLOR_NAMES, LEVELS, MAX_SIDE, type BoardEditor, type ColorName, type Level } from "@binary/board";
 import { cn } from "@binary/ui";
 import { IconButton } from "./icon-button";
 
@@ -23,12 +23,13 @@ export function BoardStylePanel({ editor }: { editor: BoardEditor }) {
 	// Matn yozilayotganda ham turadi: bosilsa matn saqlanadi va tanlangan
 	// bo'lib qoladi, rang esa unga qo'llanadi.
 	if (idle && state.selectedCount === 0 && !state.editingText) return null;
+	const { gridCols, gridRows } = state;
 
 	return (
 		<div
 			role="group"
 			aria-label={t("style")}
-			className="flex items-center gap-0.5 rounded-card border border-border-default bg-surface p-1 shadow-popover"
+			className="flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-card border border-border-default bg-surface p-1 shadow-popover"
 		>
 			{COLOR_NAMES.map((color) => (
 				<IconButton
@@ -53,6 +54,49 @@ export function BoardStylePanel({ editor }: { editor: BoardEditor }) {
 					<span className={cn("w-4 rounded-full bg-current", LEVEL_BARS[level])} />
 				</IconButton>
 			))}
+			{gridCols !== null && gridRows !== null && (
+				<>
+					<span aria-hidden className="mx-1 h-5 w-px bg-border-default max-sm:hidden" />
+					<Stepper
+						label={t("structures.columns")}
+						value={gridCols}
+						onStep={(step) => editor.resizeGrid(step, 0)}
+					/>
+					<Stepper
+						label={t("structures.rows")}
+						value={gridRows}
+						onStep={(step) => editor.resizeGrid(0, step)}
+					/>
+				</>
+			)}
+		</div>
+	);
+}
+
+function Stepper({
+	label,
+	value,
+	onStep,
+}: {
+	label: string;
+	value: number;
+	onStep: (step: number) => void;
+}) {
+	return (
+		<div role="group" aria-label={label} className="flex items-center text-[12.5px] text-fg-secondary">
+			<span className="pl-1">{label}</span>
+			<IconButton label={`${label} −`} className="h-8 min-w-7" disabled={value <= 1} onClick={() => onStep(-1)}>
+				−
+			</IconButton>
+			<span className="min-w-4 text-center font-mono">{value}</span>
+			<IconButton
+				label={`${label} +`}
+				className="h-8 min-w-7"
+				disabled={value >= MAX_SIDE}
+				onClick={() => onStep(1)}
+			>
+				+
+			</IconButton>
 		</div>
 	);
 }

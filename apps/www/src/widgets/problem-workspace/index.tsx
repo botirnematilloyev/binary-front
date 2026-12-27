@@ -28,11 +28,14 @@ function useUserId(): number | null {
 export function ProblemWorkspace({
 	problemId,
 	slug,
+	samples,
 	solution,
 	children,
 }: {
 	problemId: number;
 	slug: string;
+	/** Namunalarning kirishi — doskaga qo'yish uchun. */
+	samples: readonly string[];
 	/** Kod yozish paneli. */
 	solution: ReactNode;
 	/** Shart; ichida `BoardToggle` bo'ladi. */
@@ -82,6 +85,7 @@ export function ProblemWorkspace({
 								userId={userId}
 								problemId={problemId}
 								slug={slug}
+								samples={samples}
 								visible={boardOpen}
 								onClose={toggleBoard}
 							/>

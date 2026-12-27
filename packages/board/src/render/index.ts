@@ -1,6 +1,7 @@
 import { toScreen, visibleRect, type Camera } from "../camera";
 import type { BoardEditor } from "../editor";
-import { intersects, type Rect } from "../geometry";
+import { expand, intersects, type Rect } from "../geometry";
+import { isSegment, regionOf } from "../links";
 import type { Scene } from "../scene";
 import { boundsOf, drawElement, frameOf } from "../shapes";
 import type { BoardTheme } from "../theme";
@@ -55,6 +56,15 @@ export function renderOverlay(surface: Surface, editor: BoardEditor, theme: Boar
 	const box = editor.selectionBounds();
 	// Bitta chiziqqa ramka kerak emas: uning ikki uchi bor.
 	if (box !== null && only?.type !== "line" && only?.type !== "arrow") strokeBox(ctx, camera, box);
+
+	// Chiziq uchi nimaga yopishayotgani qo'yib yuborishdan oldin ko'rinsin.
+	const dragged = editor.preview.length === 1 ? editor.preview[0] : undefined;
+	if (dragged !== undefined && isSegment(dragged)) {
+		for (const link of [dragged.from, dragged.to]) {
+			const target = link && editor.find(link.id);
+			if (link && target) strokeBox(ctx, camera, expand(regionOf(target, link).rect, 3));
+		}
+	}
 
 	if (editor.marquee === null) {
 		ctx.fillStyle = theme.handle;

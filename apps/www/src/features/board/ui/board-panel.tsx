@@ -20,6 +20,7 @@ const STATUS_TEXT = {
 /** Masaladagi doska: chizma, saqlanish holati va undan chiqish. */
 export function BoardPanel({
 	visible,
+	samples,
 	onClose,
 	...target
 }: {
@@ -27,6 +28,7 @@ export function BoardPanel({
 	problemId: number;
 	slug: string;
 	visible: boolean;
+	samples: readonly string[];
 	onClose: () => void;
 }) {
 	const t = useTranslations("board");
@@ -54,7 +56,9 @@ export function BoardPanel({
 				{phase.name === "loading" && (
 					<div className="h-full animate-pulse rounded-card bg-surface-subtle" />
 				)}
-				{phase.name === "open" && <BoardCanvas editor={phase.editor} visible={visible} />}
+				{phase.name === "open" && (
+					<BoardCanvas editor={phase.editor} visible={visible} samples={samples} />
+				)}
 				{phase.name === "loadError" && (
 					<Notice text={t("loadError")}>
 						<Button type="button" size="sm" onClick={() => void session?.start()}>

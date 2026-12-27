@@ -1,5 +1,6 @@
 import { containsPoint, containsRect, distance, rectFrom, round, type Point } from "../geometry";
 import type { Handle } from "../handles";
+import { mapLinks } from "../links";
 import { boundsOf, type BoardElement } from "../shapes";
 import type { Tool } from "./tool";
 
@@ -114,5 +115,12 @@ function grabbed({ handle, from }: { handle: Handle; from: Point }, to: Point): 
 function moved(elements: readonly BoardElement[], from: Point, to: Point): BoardElement[] {
 	const dx = to.x - from.x;
 	const dy = to.y - from.y;
-	return elements.map((el) => ({ ...el, x: round(el.x + dx), y: round(el.y + dy) }));
+	// Chiziqning o'zi surilsa, birga surilmagan shakldan uziladi — aks holda
+	// darhol joyiga qaytib qolardi.
+	const ids = new Set(elements.map((el) => el.id));
+	return elements.map((el) => ({
+		...mapLinks(el, (link) => (ids.has(link.id) ? link : undefined)),
+		x: round(el.x + dx),
+		y: round(el.y + dy),
+	}));
 }

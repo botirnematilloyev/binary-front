@@ -9,8 +9,17 @@ const MIME = "application/x-binary-board";
 
 export function writeClipboard(data: DataTransfer, elements: readonly BoardElement[]): void {
 	data.setData(MIME, JSON.stringify(serializeScene(elements)));
-	const texts = elements.flatMap((el) => (el.type === "text" ? [el.text] : []));
+	const texts = elements.flatMap(plainText);
 	data.setData("text/plain", texts.join("\n"));
+}
+
+/** Massiv sonlari bo'sh joy bilan: "o'z kirishim" maydoniga tashlasa bo'ladi. */
+function plainText(el: BoardElement): string[] {
+	if (el.type === "text") return [el.text];
+	if (el.type !== "grid") return [];
+	return Array.from({ length: el.rows }, (_, row) =>
+		el.cells.slice(row * el.cols, (row + 1) * el.cols).join(" "),
+	);
 }
 
 /** Boshqa ilovadan kelgan bo'lishi mumkin — shuning uchun to'liq tekshiriladi. */

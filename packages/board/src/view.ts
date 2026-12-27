@@ -7,7 +7,8 @@ import { renderOverlay, renderScene, type Surface } from "./render";
 import { createId, type Scene } from "./scene";
 import { MAX_TEXT, measureText } from "./shapes";
 import { FONT_SIZES } from "./style";
-import { TextInput } from "./text-input";
+import { LabelInput } from "./label-input";
+import { TextInput, type CanvasInput } from "./text-input";
 import type { BoardTheme } from "./theme";
 import { TOOL_IDS, TOOL_KEYS } from "./tools";
 
@@ -43,7 +44,7 @@ export class BoardView {
 	private pinch: Pinch | null = null;
 	private penSeen = false;
 	private gestureScale = 1;
-	private input: TextInput | null = null;
+	private input: CanvasInput | null = null;
 	private hover: Point | null = null;
 	private spaceHeld = false;
 
@@ -113,16 +114,31 @@ export class BoardView {
 	}
 
 	private syncInput(): void {
-		const draft = this.editor.editingText;
-		if (draft === null || this.input?.draft === draft) return;
-		const input = new TextInput(this.host, draft, (text) => {
-			this.input = null;
-			this.editor.finishText(text, measureText(text, draft.size, this.theme.font));
-		});
+		const input = this.createInput();
+		if (input === null) return;
 		this.input = input;
-		input.onInput(() => input.layout(this.editor.camera, this.theme));
 		input.layout(this.editor.camera, this.theme);
 		input.focus();
+	}
+
+	/** `null` — hech narsa yozilmayapti yoki maydoni allaqachon ochiq. */
+	private createInput(): CanvasInput | null {
+		const { editingText: text, editingLabel: label } = this.editor;
+		if (text !== null && this.input?.draft !== text) {
+			const input = new TextInput(this.host, text, (value) => {
+				this.input = null;
+				this.editor.finishText(value, measureText(value, text.size, this.theme.font));
+			});
+			input.onInput(() => input.layout(this.editor.camera, this.theme));
+			return input;
+		}
+		if (label !== null && this.input?.draft !== label) {
+			return new LabelInput(this.host, label, (value, advance) => {
+				this.input = null;
+				this.editor.finishLabel(value, advance);
+			});
+		}
+		return null;
 	}
 
 	/** Bitta kadrda nechta o'zgarish bo'lsa ham bir marta chiziladi. */
@@ -402,6 +418,8 @@ export class BoardView {
 			case "Backspace":
 				editor.removeSelected();
 				return true;
+			case "Enter":
+				return editor.editSelected();
 			case "Escape":
 				if (editor.isBusy) editor.cancel();
 				else {

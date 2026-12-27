@@ -9,9 +9,11 @@ import {
 	EraserIcon,
 	HandIcon,
 	LineIcon,
+	NodeIcon,
 	PenIcon,
 	RectIcon,
 	SelectIcon,
+	StructureIcon,
 	TextIcon,
 } from "./icons";
 
@@ -21,6 +23,7 @@ const TOOL_ICONS: Record<ToolId, ReactNode> = {
 	rect: <RectIcon />,
 	diamond: <DiamondIcon />,
 	ellipse: <EllipseIcon />,
+	node: <NodeIcon />,
 	arrow: <ArrowIcon />,
 	line: <LineIcon />,
 	pen: <PenIcon />,
@@ -28,7 +31,15 @@ const TOOL_ICONS: Record<ToolId, ReactNode> = {
 	eraser: <EraserIcon />,
 };
 
-export function BoardToolbar({ editor }: { editor: BoardEditor }) {
+export function BoardToolbar({
+	editor,
+	structuresOpen,
+	onToggleStructures,
+}: {
+	editor: BoardEditor;
+	structuresOpen: boolean;
+	onToggleStructures: () => void;
+}) {
 	const t = useTranslations("board");
 	const { tool } = useSyncExternalStore(editor.subscribe, editor.getState, editor.getState);
 
@@ -36,8 +47,8 @@ export function BoardToolbar({ editor }: { editor: BoardEditor }) {
 		<div
 			role="toolbar"
 			aria-label={t("tools")}
-			// Telefonda tugmalar torayadi: o'ntasi bir qatorga sig'ishi kerak.
-			className="flex max-w-full items-center rounded-card border border-border-default bg-surface p-1 shadow-popover max-sm:w-full sm:gap-1"
+			// Telefonda ikki qator: o'n ikkita tugma bir qatorda barmoqqa tor.
+			className="flex max-w-full items-center rounded-card border border-border-default bg-surface p-1 shadow-popover max-sm:grid max-sm:w-full max-sm:grid-cols-6 sm:gap-1"
 		>
 			{TOOL_IDS.map((id) => (
 				<IconButton
@@ -45,12 +56,19 @@ export function BoardToolbar({ editor }: { editor: BoardEditor }) {
 					label={t(id)}
 					hint={TOOL_KEYS[id].replace("Key", "")}
 					active={tool === id}
-					className="max-sm:min-w-0 max-sm:flex-1"
 					onClick={() => editor.setTool(id)}
 				>
 					{TOOL_ICONS[id]}
 				</IconButton>
 			))}
+			<IconButton
+				label={t("structures.title")}
+				aria-expanded={structuresOpen}
+				className={structuresOpen ? "bg-surface-hover text-fg" : ""}
+				onClick={onToggleStructures}
+			>
+				<StructureIcon />
+			</IconButton>
 		</div>
 	);
 }

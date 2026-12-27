@@ -1,9 +1,10 @@
 import type { BoardEditor } from "../editor";
 import { rectFrom, round, type Point } from "../geometry";
 import { snapAngle } from "../handles";
+import { relink } from "../links";
 import { createId } from "../scene";
 import { frameOf, withEnds, type BoardElement } from "../shapes";
-import { STROKES } from "../style";
+import { SHAPE_SIZES, STROKES } from "../style";
 import type { BoardPointer, Tool } from "./tool";
 
 /** Ekranda shundan kichigi — tasodifiy bosish. */
@@ -69,13 +70,42 @@ export function createBoxTool(type: "rect" | "ellipse" | "diamond"): Tool {
 	});
 }
 
-/** Shift — burchak 15° qadam bilan. */
+/** Uchlari shaklga yopishadi. Shift — burchak 15° qadam bilan, yopishmasdan. */
 export function createLineTool(type: "line" | "arrow"): Tool {
-	return createDragTool(({ id, from }, { scene, shift }, { style }) =>
-		withEnds(
-			{ id, type, x: 0, y: 0, dx: 0, dy: 0, color: style.color, stroke: STROKES[style.level] },
+	return createDragTool(({ id, from }, { scene, shift }, editor) => {
+		const { color, level } = editor.style;
+		const to = shift ? snapAngle(from, scene) : scene;
+		const line = withEnds(
+			{ id, type, x: 0, y: 0, dx: 0, dy: 0, color, stroke: STROKES[level] },
 			from,
-			shift ? snapAngle(from, scene) : scene,
-		),
-	);
+			to,
+		);
+		if (shift) return line;
+		return relink(relink(line, "from", editor.linkAt(from, to)), "to", editor.linkAt(to, from));
+	});
+}
+
+/** Bosilgan joyga tugun qo'yadi va yozuvini so'raydi; bor tugunda — uni tahrirlaydi. */
+export function createNodeTool(): Tool {
+	return {
+		cursor: "crosshair",
+		onDown() {},
+		onMove() {},
+		// `onUp` da — matn asbobidagi sabab bilan.
+		onUp({ scene }, editor) {
+			const hit = editor.hit(scene);
+			if (hit?.type === "node") {
+				editor.startLabel(hit, 0);
+				return;
+			}
+			const { color, level } = editor.style;
+			const d = SHAPE_SIZES[level];
+			const id = createId();
+			editor.add({ id, type: "node", x: round(scene.x - d / 2), y: round(scene.y - d / 2), d, text: "", color });
+			const node = editor.scene.at(-1);
+			// Asbob o'zgarmaydi: graf ketma-ket bosib teriladi.
+			if (node?.id === id) editor.startLabel(node, 0);
+		},
+		onCancel() {},
+	};
 }

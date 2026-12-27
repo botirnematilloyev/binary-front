@@ -1,18 +1,33 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BoardView, type BoardEditor } from "@binary/board";
 import { onThemeChange, readBoardTheme } from "../read-theme";
 import { BoardActions } from "./board-actions";
+import { BoardStructures } from "./board-structures";
 import { BoardStylePanel } from "./board-style";
 import { BoardToolbar } from "./board-toolbar";
 import { BoardZoom } from "./board-zoom";
 
 /** Ota elementning balandligini to'ldiradi. */
-export function BoardCanvas({ editor, visible }: { editor: BoardEditor; visible: boolean }) {
+export function BoardCanvas({
+	editor,
+	visible,
+	samples,
+}: {
+	editor: BoardEditor;
+	visible: boolean;
+	/** Masala namunalarining kirishi. */
+	samples: readonly string[];
+}) {
 	const t = useTranslations("board");
 	const hostRef = useRef<HTMLDivElement>(null);
+	const [structuresOpen, setStructuresOpen] = useState(false);
+	const closeStructures = () => {
+		setStructuresOpen(false);
+		hostRef.current?.focus({ preventScroll: true });
+	};
 
 	useEffect(() => {
 		const host = hostRef.current;
@@ -57,9 +72,17 @@ export function BoardCanvas({ editor, visible }: { editor: BoardEditor; visible:
 				onClick={returnFocus}
 				className="pointer-events-none absolute inset-x-2 top-3 flex flex-col items-center gap-2 *:pointer-events-auto sm:inset-x-3"
 			>
-				<BoardToolbar editor={editor} />
-				<BoardStylePanel editor={editor} />
+				<BoardToolbar
+					editor={editor}
+					structuresOpen={structuresOpen}
+					onToggleStructures={() => setStructuresOpen((open) => !open)}
+				/>
+				{!structuresOpen && <BoardStylePanel editor={editor} />}
 			</div>
+			{/* Yuqoridagi qatorlardan tashqarida: u yerdagi bosish fokusni doskaga qaytaradi. */}
+			{structuresOpen && (
+				<BoardStructures editor={editor} samples={samples} onClose={closeStructures} />
+			)}
 			<div
 				onClick={returnFocus}
 				className="pointer-events-none absolute inset-x-2 bottom-3 flex justify-between *:pointer-events-auto sm:inset-x-3"

@@ -3,11 +3,20 @@ import type { TextDraft } from "./editor";
 import { FONT_WEIGHT, LINE_HEIGHT, MAX_TEXT, measureText } from "./shapes";
 import type { BoardTheme } from "./theme";
 
+/** Canvas ustida ochilgan maydon: erkin matn yoki element yozuvi. */
+export interface CanvasInput {
+	readonly draft: object;
+	focus(): void;
+	owns(target: EventTarget | null): boolean;
+	layout(camera: Camera, theme: BoardTheme): void;
+	finish(): void;
+}
+
 /**
  * Canvas ustidagi matn maydoni. Haqiqiy `textarea`: kirill, telefon
  * klaviaturasi, tanlash va avtotuzatish brauzerning o'zida ishlaydi.
  */
-export class TextInput {
+export class TextInput implements CanvasInput {
 	private readonly field = document.createElement("textarea");
 	private done = false;
 
