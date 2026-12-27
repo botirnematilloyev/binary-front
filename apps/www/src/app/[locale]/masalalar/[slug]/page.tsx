@@ -13,6 +13,7 @@ import { SubmitPanel } from "@/features/submission";
 import { formatMemory, formatSeconds } from "@/shared/format";
 import { buildAlternates } from "@/shared/i18n/alternates";
 import { apiLangOf, segmentsFromApiLangs, type Locale } from "@/shared/i18n/locales";
+import { BoardToggle, ProblemWorkspace } from "@/widgets/problem-workspace";
 
 export const revalidate = 300;
 
@@ -84,7 +85,7 @@ export default async function ProblemPage({ params }: PageProps) {
 
 	return (
 		/*
-		 * Ikki ustun: shart chapda, muharrir o'ngda.
+		 * Ikki ustun: shart chapda, muharrir (yoki doska) o'ngda.
 		 *
 		 * Konteyner shu sahifada kengroq (1400px) — standart 1080px da
 		 * ikkita ustun ham torayib, kod ham, shart ham noqulay bo'lardi.
@@ -92,14 +93,27 @@ export default async function ProblemPage({ params }: PageProps) {
 		 * o'qish uchun tor ustun afzal.
 		 */
 		<Container className="max-w-[1400px] py-9">
-			<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)]">
+			<ProblemWorkspace
+				problemId={problem.id}
+				slug={slug}
+				solution={
+					<SubmitPanel
+						slug={slug}
+						problemId={problem.id}
+						languages={languages.languages}
+						samples={problem.samples}
+						testCount={problem.test_count}
+					/>
+				}
+			>
 			<article className="min-w-0">
 				<div className="flex items-center gap-2.5">
 					<span className="font-mono text-[12.5px] text-fg-subtle">#{problem.id}</span>
 					<Badge tone={difficultyTone(problem.difficulty)} size="sm">
 						{tDifficulty(problem.difficulty)}
 					</Badge>
-					<div className="ml-auto flex h-8 items-center">
+					<div className="ml-auto flex h-8 items-center gap-2">
+						<BoardToggle />
 						<SolvedProvider>
 							<ProblemReviewToggle problemId={problem.id} slug={slug} withLabel />
 						</SolvedProvider>
@@ -151,23 +165,7 @@ export default async function ProblemPage({ params }: PageProps) {
 
 				{statement.notes && <Section title={t("notes")}>{statement.notes}</Section>}
 			</article>
-
-			{/*
-			 * Panel yopishib turadi: shart uzun bo'lsa ham muharrir ko'z
-			 * oldida qoladi. `self-start` shart — usiz grid elementi
-			 * balandlikni to'ldirish uchun cho'ziladi va `sticky` ta'sir
-			 * qilmaydi.
-			 */}
-			<aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
-				<SubmitPanel
-					slug={slug}
-					problemId={problem.id}
-					languages={languages.languages}
-					samples={problem.samples}
-					testCount={problem.test_count}
-				/>
-			</aside>
-			</div>
+			</ProblemWorkspace>
 		</Container>
 	);
 }

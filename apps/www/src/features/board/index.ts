@@ -1,1 +1,1 @@
-export { Board } from "./ui/board";
+export { BoardPanel } from "./ui/lazy-board-panel";

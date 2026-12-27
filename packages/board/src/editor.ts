@@ -72,12 +72,15 @@ export class BoardEditor {
 	private active: Tool | null = null;
 
 	private viewport = { width: 0, height: 0 };
+	/** Saqlangan chizma boshqa ekranda chizilgan bo'lishi mumkin: birinchi o'lchamda ko'rinadigan qilinadi. */
+	private fitPending: boolean;
 	private state: EditorState;
 	private readonly stateListeners = new Set<() => void>();
 	private readonly viewListeners = new Set<() => void>();
 
 	constructor(scene: Scene = []) {
 		this.current = scene;
+		this.fitPending = scene.length > 0;
 		this.state = this.readState();
 	}
 
@@ -442,6 +445,11 @@ export class BoardEditor {
 
 	setViewport(width: number, height: number): void {
 		this.viewport = { width, height };
+		// Yashirilgan doskaning o'lchami 0 — u hali birinchi ko'rinish emas.
+		if (this.fitPending && width > 0 && height > 0) {
+			this.fitPending = false;
+			this.zoomToFit();
+		}
 		this.changed();
 	}
 
