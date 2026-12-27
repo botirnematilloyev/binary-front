@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, submissionsApi, type DraftDto } from "@binary/api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { submissionsApi, type DraftDto } from "@binary/api";
 import { getFreshAccessTokenSync, withFreshToken } from "@binary/session";
+import { autosaveStatus, isTransient, onPageHide, SaveQueue, type AutosaveStatus } from "@/shared/autosave";
 import {
 	markLocalDraftSynced,
 	readLocalDraft,
@@ -18,20 +19,13 @@ import {
  *   2. Server — ko'pi bilan har 10 s da bitta so'rov, bittadan ketma-ket.
  *      Boshqa qurilma va tozalangan brauzer uchun.
  *
- * Nega server so'rovi throttle qilinadi, debounce EMAS: debounce faqat
- * odam to'xtaganda yuboradi, ya'ni yarim soat to'xtovsiz yozgan odamning
- * kodi serverga umuman yetmasdi. Throttle esa yozish davomida ham
- * yuboradi va yukni foydalanuvchiga ~6 so'rov/daqiqa bilan chegaralaydi
- * (100k foydalanuvchidan 10k i bir paytda yozsa ham ~1k so'rov/s,
- * har biri asosiy kalit bo'yicha bitta upsert).
- *
- * So'rovlar KETMA-KET: oldingisi tugamaguncha keyingisi ketmaydi. Aks
- * holda eski kod yangisidan keyin yetib borib, uni bosib ketishi mumkin.
+ * Navbat qoidalari — `SaveQueue` da. Yuk foydalanuvchiga ~6 so'rov/daqiqa
+ * bilan chegaralangan: 100k foydalanuvchidan 10k i bir paytda yozsa ham
+ * ~1k so'rov/s, har biri asosiy kalit bo'yicha bitta upsert.
  */
 
 const LOCAL_DELAY_MS = 300;
 const SERVER_INTERVAL_MS = 10_000;
-/** Birinchi o'zgarishdan keyin ham bir oz kutamiz: har tugma bosilishiga so'rov ketmasin. */
 const SERVER_MIN_DELAY_MS = 2_000;
 
 /**
@@ -43,8 +37,6 @@ const SERVER_MIN_DELAY_MS = 2_000;
  * kerak — chegara esa mijoz va server soatlari farqini yutadi.
  */
 const SUBMISSION_MARGIN_MS = 60_000;
-
-export type AutosaveStatus = "idle" | "saved" | "localOnly" | "failed";
 
 interface Pending {
 	language: string;
@@ -134,23 +126,13 @@ export function useDraftAutosave({
 	const localPending = useRef<Pending | null>(null);
 	const localTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-	const serverPending = useRef<Pending | null>(null);
-	const serverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-	const inFlight = useRef(false);
-	const lastSentAt = useRef(0);
-
 	/** Til → serverda turgan kod va uning vaqti (sekund). */
 	const serverState = useRef(new Map<string, ServerDraft>());
 	const localOk = useRef<boolean | null>(null);
 	const serverOk = useRef<boolean | null>(null);
 
 	const refreshStatus = useCallback(() => {
-		const local = localOk.current;
-		const server = serverOk.current;
-		if (local === null && server === null) return;
-		if (server === true || (local === true && server === null)) setStatus("saved");
-		else if (local === true) setStatus("localOnly");
-		else setStatus("failed");
+		setStatus(autosaveStatus(localOk.current, serverOk.current));
 	}, []);
 
 	const writeLocal = useCallback(() => {
@@ -173,46 +155,45 @@ export function useDraftAutosave({
 		refreshStatus();
 	}, [problemId, refreshStatus, userId]);
 
-	const sendServer = useCallback(async () => {
-		serverTimer.current = null;
-		const pending = serverPending.current;
-		serverPending.current = null;
-		if (pending === null || userId === null) return;
-		if (serverState.current.get(pending.language)?.code === pending.code) return;
+	/** Serverga yetib borgan kodni ikkala tomonda belgilash. */
+	const recordSaved = useCallback(
+		(sent: Pending, at: number) => {
+			if (userId === null) return;
+			serverState.current.set(sent.language, { code: sent.code, at });
+			markLocalDraftSynced(userId, problemId, sent.language, sent.code, at);
+		},
+		[problemId, userId],
+	);
 
-		inFlight.current = true;
-		lastSentAt.current = Date.now();
-		try {
-			const saved = await withFreshToken((token) =>
-				submissionsApi.saveDraft(slug, { language: pending.language, sourceCode: pending.code }, { token }),
-			);
-			serverState.current.set(pending.language, { code: pending.code, at: saved.updated_at });
-			markLocalDraftSynced(userId, problemId, pending.language, pending.code, saved.updated_at);
-			serverOk.current = true;
-		} catch (error) {
-			serverOk.current = false;
-			// Tarmoq yoki server xatosi o'tkinchi bo'lishi mumkin — keyingi
-			// oynada qayta uriniladi. 4xx (katta kod, noma'lum til) esa
-			// takrorlanganda ham o'zgarmaydi.
-			const transient = !(error instanceof ApiError) || !error.isClientFault;
-			if (transient && serverPending.current === null) serverPending.current = pending;
-		} finally {
-			inFlight.current = false;
-			refreshStatus();
-			if (serverPending.current !== null) scheduleServerRef.current();
-		}
-	}, [problemId, refreshStatus, slug, userId]);
-
-	const scheduleServer = useCallback(() => {
-		if (serverTimer.current !== null || inFlight.current) return;
-		const wait = Math.max(SERVER_MIN_DELAY_MS, lastSentAt.current + SERVER_INTERVAL_MS - Date.now());
-		serverTimer.current = setTimeout(() => void sendServer(), wait);
-	}, [sendServer]);
-
-	// `sendServer` va `scheduleServer` bir-birini chaqiradi; ref aylanma
-	// bog'liqlikni useCallback ro'yxatidan chiqaradi.
-	const scheduleServerRef = useRef(scheduleServer);
-	scheduleServerRef.current = scheduleServer;
+	// Navbat masalaga bog'langan: kutib qolgan kod boshqa masalaga ketmasin.
+	const queue = useMemo(
+		() =>
+			new SaveQueue<Pending>({
+				minDelayMs: SERVER_MIN_DELAY_MS,
+				intervalMs: SERVER_INTERVAL_MS,
+				isSaved: ({ language, code }) => serverState.current.get(language)?.code === code,
+				shouldRetry: isTransient,
+				send: async (pending) => {
+					try {
+						const saved = await withFreshToken((token) =>
+							submissionsApi.saveDraft(
+								slug,
+								{ language: pending.language, sourceCode: pending.code },
+								{ token },
+							),
+						);
+						recordSaved(pending, saved.updated_at);
+						serverOk.current = true;
+					} catch (error) {
+						serverOk.current = false;
+						throw error;
+					} finally {
+						refreshStatus();
+					}
+				},
+			}),
+		[recordSaved, refreshStatus, slug],
+	);
 
 	/** Muharrirdagi har o'zgarish shu yerga keladi. */
 	const schedule = useCallback(
@@ -222,20 +203,18 @@ export function useDraftAutosave({
 			if (localTimer.current !== null) clearTimeout(localTimer.current);
 			localTimer.current = setTimeout(writeLocal, LOCAL_DELAY_MS);
 
-			serverPending.current = { language, code };
-			scheduleServer();
+			queue.schedule({ language, code });
 		},
-		[scheduleServer, userId, writeLocal],
+		[queue, userId, writeLocal],
 	);
 
 	/** Brauzerda bor, serverda yo'q qoralamani yuborish (tiklashdan keyin). */
 	const push = useCallback(
 		(language: string, code: string) => {
 			if (userId === null) return;
-			serverPending.current = { language, code };
-			scheduleServer();
+			queue.schedule({ language, code });
 		},
-		[scheduleServer, userId],
+		[queue, userId],
 	);
 
 	/**
@@ -244,11 +223,8 @@ export function useDraftAutosave({
 	 */
 	const flush = useCallback(() => {
 		writeLocal();
-		if (serverPending.current !== null && !inFlight.current) {
-			if (serverTimer.current !== null) clearTimeout(serverTimer.current);
-			void sendServer();
-		}
-	}, [sendServer, writeLocal]);
+		queue.flush();
+	}, [queue, writeLocal]);
 
 	/** Serverdan kelgan qoralamalarni eslab qolish — keyin keraksiz yuborishni oldini oladi. */
 	const rememberServer = useCallback((drafts: DraftDto[]) => {
@@ -267,67 +243,39 @@ export function useDraftAutosave({
 	);
 
 	/*
-	 * Sahifa yopilayotganda (refresh, tabni yopish, boshqa sahifaga o'tish)
-	 * kutilayotgan hamma narsa DARHOL yoziladi. `beforeunload` emas,
-	 * `pagehide` + `visibilitychange`: mobil brauzerlar `beforeunload` ni
-	 * ishonchli chaqirmaydi, fon tabini esa ogohlantirmasdan o'ldiradi.
+	 * Yopilayotganda kutilayotgan hamma narsa DARHOL yoziladi.
 	 *
 	 * Server so'rovi `keepalive` bilan va SINXRON token bilan: bu lahzada
-	 * tokenni yangilashni kutib bo'lmaydi. Oldingi so'rov hali ketayotgan
-	 * bo'lsa yuborilmaydi — ikkovi teskari tartibda yetib borishi mumkin.
-	 * Yetib bormasa ham kod yo'qolmaydi: brauzerda `synced: false` bilan
-	 * turadi va keyingi ochilishda yuboriladi.
+	 * tokenni yangilashni kutib bo'lmaydi. Yetib bormasa ham kod
+	 * yo'qolmaydi: brauzerda `synced: false` bilan turadi va keyingi
+	 * ochilishda yuboriladi.
 	 */
 	useEffect(() => {
 		if (userId === null) return;
 
 		const onHide = () => {
 			writeLocal();
-			const pending = serverPending.current;
-			if (pending === null || inFlight.current) return;
-			if (serverState.current.get(pending.language)?.code === pending.code) return;
-
 			const token = getFreshAccessTokenSync();
-			if (token === null) return;
+			const pending = token === null ? null : queue.take();
+			if (token === null || pending === null) return;
 
-			if (serverTimer.current !== null) {
-				clearTimeout(serverTimer.current);
-				serverTimer.current = null;
-			}
-			serverPending.current = null;
 			submissionsApi
 				.saveDraft(slug, { language: pending.language, sourceCode: pending.code }, { token, keepalive: true })
-				.then((saved) => {
-					// Sahifa bfcache'dan qaytsa holat to'g'ri bo'lsin.
-					serverState.current.set(pending.language, { code: pending.code, at: saved.updated_at });
-					markLocalDraftSynced(userId, problemId, pending.language, pending.code, saved.updated_at);
-				})
+				// Sahifa bfcache'dan qaytsa holat to'g'ri bo'lsin.
+				.then((saved) => recordSaved(pending, saved.updated_at))
 				.catch(() => {
 					// Brauzerda turibdi, keyingi safar yuboriladi.
 				});
 		};
 
-		const onVisibility = () => {
-			if (document.visibilityState === "hidden") onHide();
-		};
-
-		window.addEventListener("pagehide", onHide);
-		document.addEventListener("visibilitychange", onVisibility);
+		const stop = onPageHide(onHide);
 		return () => {
-			window.removeEventListener("pagehide", onHide);
-			document.removeEventListener("visibilitychange", onVisibility);
+			stop();
 			// Komponent ketayotganda (boshqa masalaga o'tish) ham saqlaymiz.
 			onHide();
+			queue.stopTimer();
 		};
-	}, [problemId, slug, userId, writeLocal]);
-
-	useEffect(
-		() => () => {
-			if (localTimer.current !== null) clearTimeout(localTimer.current);
-			if (serverTimer.current !== null) clearTimeout(serverTimer.current);
-		},
-		[],
-	);
+	}, [queue, recordSaved, slug, userId, writeLocal]);
 
 	return { status, schedule, push, flush, rememberServer, draftFor };
 }
