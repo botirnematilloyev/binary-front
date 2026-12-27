@@ -299,5 +299,40 @@
     "retry": "Qayta urinish",
     "toProblems": "Masalalarga o'tish",
     "showOld": "Eski kod"
+  },
+  "board": {
+    "label": "Chizish doskasi",
+    "tools": "Asboblar",
+    "select": "Tanlash",
+    "hand": "Surish",
+    "rect": "To'rtburchak",
+    "pen": "Qalam",
+    "undo": "Bekor qilish",
+    "redo": "Qaytarish",
+    "delete": "O'chirish",
+    "zoomIn": "Yaqinlashtirish",
+    "zoomOut": "Uzoqlashtirish",
+    "zoomReset": "Asl o'lcham",
+    "zoomFit": "Hammasini ko'rsatish",
+    "diamond": "Romb",
+    "ellipse": "Ellips",
+    "arrow": "Strelka",
+    "line": "Chiziq",
+    "text": "Matn",
+    "eraser": "O'chirg'ich",
+    "duplicate": "Nusxalash",
+    "style": "Ko'rinish",
+    "colors": {
+      "fg": "Asosiy rang",
+      "accent": "Ko'k",
+      "success": "Yashil",
+      "danger": "Qizil",
+      "warning": "Sariq"
+    },
+    "levels": {
+      "thin": "Ingichka",
+      "medium": "O'rtacha",
+      "thick": "Qalin"
+    }
   }
 }
