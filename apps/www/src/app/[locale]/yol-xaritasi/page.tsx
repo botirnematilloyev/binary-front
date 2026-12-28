@@ -64,7 +64,7 @@ export default async function RoadmapPage({ params, searchParams }: PageProps) {
 			 * Bo'lmasa, ichkaridagi holat (mijozda olingan progress)
 			 * eski fandan qolib ketardi.
 			 */}
-			<ExamCard key={`exam-${subject}`} subject={subject} />
+			<ExamCard key={`exam-${subject}`} subject={subject} className="mt-6" />
 			<RoadmapView key={subject} initial={roadmap} apiLang={apiLang} />
 		</Container>
 	);

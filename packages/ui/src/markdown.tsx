@@ -8,6 +8,10 @@ import { cn } from "./cn";
 // KaTeX o'z CSS'isiz formulalarni buzib ko'rsatadi (belgilar ustma-ust
 // tushadi). Import shu yerda — komponent o'z-o'zicha to'liq bo'lishi
 // uchun, ilova uni alohida eslab qolishi kerak emas.
+//
+// Versiya `rehype-katex` ichidagi KaTeX bilan BIR XIL bo'lishi shart: HTML'ni
+// u yasaydi, sinf nomlari esa versiyalar orasida o'zgaradi. 0.18 CSS'i bilan
+// `≠` "/=" bo'lib chiqqan edi.
 import "katex/dist/katex.min.css";
 
 /**

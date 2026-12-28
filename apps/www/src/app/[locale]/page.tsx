@@ -3,6 +3,7 @@ import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { problemsApi, taxonomyApi } from "@binary/api";
 import { Container } from "@binary/ui";
+import { EXAM_SUBJECT, ExamCard } from "@/features/exam";
 import { Link } from "@/i18n/navigation";
 import { HomeHero } from "@/widgets/home-hero";
 import { buildAlternates } from "@/shared/i18n/alternates";
@@ -64,6 +65,7 @@ export default async function HomePage({ params }: PageProps) {
 		<>
 			<Container className="py-16">
 				<HomeHero stats={stats} />
+				<ExamCard subject={EXAM_SUBJECT} hideUntilStarted className="mt-14" />
 
 				{/* ── Qanday ishlaydi ── */}
 				<section className="mt-20">

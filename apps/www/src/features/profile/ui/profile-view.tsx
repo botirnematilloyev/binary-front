@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
 	authApi,
@@ -44,7 +44,14 @@ type State =
  * serverda render qilishdan foyda yo'q — SEO qiymati nol, va sahifani
  * keshlab ham bo'lmaydi.
  */
-export function ProfileView({ apiLang }: { apiLang: string }) {
+export function ProfileView({
+	apiLang,
+	children,
+}: {
+	apiLang: string;
+	/** Sarlavha ostidagi joy (imtihon kartasi). */
+	children?: ReactNode;
+}) {
 	const t = useTranslations("profile");
 	const tVerdict = useTranslations("verdict");
 	const format = useFormatter();
@@ -165,6 +172,8 @@ export function ProfileView({ apiLang }: { apiLang: string }) {
 					/>
 				</Panel>
 			)}
+
+			{children}
 
 			{/*
 			 * Ikki ustun: chapda vaqt bo'yicha o'sadigan narsalar

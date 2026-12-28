@@ -24,3 +24,14 @@ export function formatMs(ms: number): string {
 export function formatMemory(kb: number): string {
 	return kb >= 1024 ? `${Math.round(kb / 1024)} MB` : `${kb} KB`;
 }
+
+/**
+ * `31.12.2026 11:02`, qurilma vaqtida. `Intl` emas: `uz` lokalida u
+ * brauzerlarda `2026-12-31` ko'rinishini beradi.
+ */
+export function formatDateTime(unixSeconds: number): string {
+	const date = new Date(unixSeconds * 1000);
+	const pad = (value: number) => String(value).padStart(2, "0");
+	const day = `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}`;
+	return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
