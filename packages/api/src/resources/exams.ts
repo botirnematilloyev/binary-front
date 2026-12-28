@@ -53,6 +53,8 @@ const overviewSchema = z.object({
 	problem_count: z.number().int(),
 	required: z.number().int(),
 	duration_sec: z.number().int(),
+	/** Yiqilgandan keyin kutish; eski server bu maydonni yubormaydi. */
+	retry_sec: z.number().int().optional(),
 	/** Faqat `cooldown` da. */
 	retry_at: z.number().int().nullable(),
 	last_exam: z
@@ -93,6 +95,11 @@ export function getCurrentExam(lang: string, options: Authorized) {
 		cache: "no-store",
 		...options,
 	});
+}
+
+/** O'zining istalgan imtihoni, tugagani ham. */
+export function getExam(id: number, lang: string, options: Authorized) {
+	return request(`/exams/${id}${query({ lang })}`, examSchema, { cache: "no-store", ...options });
 }
 
 /** Yetarli masala yechilmagan bo'lsa — 409: imtihonni to'xtatib bo'lmaydi. */

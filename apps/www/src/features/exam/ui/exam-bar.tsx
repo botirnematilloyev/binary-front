@@ -43,8 +43,15 @@ export function ExamBar({ synced, currentSlug }: { synced: SyncedExam; currentSl
 		<div className="sticky top-0 z-40 border-b border-border-default bg-canvas">
 			<Container className="flex max-w-[1400px] flex-wrap items-center gap-x-5 gap-y-2 py-2.5">
 				<ExamTimer synced={synced} className="text-lg" />
-				<Link href={list} className="text-sm font-semibold text-fg-secondary hover:text-accent">
-					{t("solvedOf", { solved: exam.solved, required: exam.required })}
+				<Link href={list} className={cn(
+						"text-sm font-semibold hover:text-accent",
+						exam.solved >= exam.required ? "text-success" : "text-fg-secondary",
+					)}
+				>
+					{t(exam.solved >= exam.required ? "enoughBar" : "solvedOf", {
+						solved: exam.solved,
+						required: exam.required,
+					})}
 				</Link>
 				<nav
 					ref={nav}
@@ -65,7 +72,9 @@ export function ExamBar({ synced, currentSlug }: { synced: SyncedExam; currentSl
 								"flex size-8 shrink-0 items-center justify-center rounded-control border font-mono text-[13px] font-semibold transition-colors",
 								problem.solved
 									? "border-success bg-success-tint text-success"
-									: "border-border-default text-fg-secondary hover:border-border-hover",
+									: problem.attempts > 0
+										? "border-warning text-warning"
+										: "border-border-default text-fg-secondary hover:border-border-hover",
 								problem.slug === currentSlug && "outline-2 outline-offset-1 outline-accent",
 							)}
 						>

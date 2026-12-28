@@ -1,30 +1,16 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ApiError, examsApi, type CertificateDto } from "@binary/api";
 import { withFreshToken } from "@binary/session";
 import { Button, buttonClass, Panel } from "@binary/ui";
 import { Link } from "@/i18n/navigation";
 import { normalizeName } from "../certificate-name";
-import { certificateDate, toCertificateTheme, type CertificateContent, type CertificateTheme } from "../design";
+import { certificateDate, type CertificateContent } from "../design";
 import { certificateQr } from "../qr";
+import { useCertificateTheme } from "../use-certificate-theme";
 import { CertificateSvg } from "./certificate-svg";
-
-function subscribeTheme(listener: () => void) {
-	const observer = new MutationObserver(listener);
-	observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
-	return () => observer.disconnect();
-}
-
-/** Sertifikat rangi saytning hozirgi mavzusiga ergashadi. */
-function useCertificateTheme(): CertificateTheme {
-	return useSyncExternalStore(
-		subscribeTheme,
-		() => toCertificateTheme(document.documentElement.dataset.theme),
-		() => "light",
-	);
-}
 
 export function CertificatePanel({
 	subject,
@@ -61,27 +47,27 @@ function Issued({ certificate, fallbackSubject }: { certificate: CertificateDto;
 	);
 
 	return (
-		<Panel className="px-5 py-5">
-			<h2 className="text-lg font-bold">{t("yours")}</h2>
-			<div className="mt-4">
-				<CertificateSvg content={content} theme={theme} label={`${t("title")}: ${certificate.full_name}`} />
+		<Panel className="grid gap-x-8 gap-y-5 px-5 py-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+			<CertificateSvg content={content} theme={theme} label={`${t("title")}: ${certificate.full_name}`} />
+			<div>
+				<h2 className="text-lg font-bold">{t("yours")}</h2>
+				<div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+					<a
+						href={`/api/certificates/${encodeURIComponent(certificate.number)}/pdf?theme=${theme}`}
+						download
+						className={buttonClass({ size: "lg", variant: "accent" })}
+					>
+						{t("download")}
+					</a>
+					<Link
+						href={{ pathname: "/sertifikat/[number]", params: { number: certificate.number } }}
+						className="text-sm font-semibold text-accent hover:text-accent-hover"
+					>
+						{t("publicPage")}
+					</Link>
+				</div>
+				<p className="mt-3 text-sm text-fg-muted">{t("themeHint")}</p>
 			</div>
-			<div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-				<a
-					href={`/api/certificates/${encodeURIComponent(certificate.number)}/pdf?theme=${theme}`}
-					download
-					className={buttonClass({ size: "lg" })}
-				>
-					{t("download")}
-				</a>
-				<Link
-					href={{ pathname: "/sertifikat/[number]", params: { number: certificate.number } }}
-					className="text-sm font-semibold text-accent hover:text-accent-hover"
-				>
-					{t("publicPage")}
-				</Link>
-			</div>
-			<p className="mt-3 text-sm text-fg-muted">{t("themeHint")}</p>
 		</Panel>
 	);
 }
@@ -132,68 +118,67 @@ function IssueForm({
 	}
 
 	return (
-		<Panel className="px-5 py-5">
-			<h2 className="text-lg font-bold">{t("getTitle")}</h2>
+		<Panel className="grid gap-x-8 gap-y-6 px-5 py-5 lg:grid-cols-2">
+			<div>
+				<h2 className="text-lg font-bold">{t("getTitle")}</h2>
 
-			{step === "edit" ? (
-				<form
-					className="mt-3"
-					onSubmit={(event) => {
-						event.preventDefault();
-						setError(name === null ? "invalid" : null);
-						if (name !== null) setStep("confirm");
-					}}
-				>
-					<label className="block text-sm font-semibold" htmlFor="certificate-name">
-						{t("nameLabel")}
-					</label>
-					<div className="mt-1.5 flex flex-wrap gap-3">
-						<input
-							id="certificate-name"
-							value={raw}
-							onChange={(event) => {
-								setRaw(event.target.value);
-								setError(null);
-							}}
-							maxLength={80}
-							autoComplete="name"
-							autoCapitalize="words"
-							spellCheck={false}
-							placeholder={t("namePlaceholder")}
-							aria-invalid={error === "invalid"}
-							aria-describedby="certificate-name-hint"
-							className="h-11 min-w-0 flex-1 basis-[260px] rounded-control border border-border-strong bg-surface px-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
-						/>
-						<Button type="submit" size="lg">
-							{t("continue")}
-						</Button>
-					</div>
-					<p
-						id="certificate-name-hint"
-						role={error === null ? undefined : "alert"}
-						className={`mt-2 text-sm ${error === null ? "text-fg-muted" : "text-danger"}`}
+				{step === "edit" ? (
+					<form
+						className="mt-3"
+						onSubmit={(event) => {
+							event.preventDefault();
+							setError(name === null ? "invalid" : null);
+							if (name !== null) setStep("confirm");
+						}}
 					>
-						{t(error === "invalid" ? "nameInvalid" : error === "failed" ? "failed" : "nameHint")}
-					</p>
-				</form>
-			) : (
-				<div className="mt-3 rounded-control bg-warning-tint px-4 py-4">
-					<p className="text-xl font-bold">{name}</p>
-					<p className="mt-1 text-warning">{t("confirmText")}</p>
-					<div className="mt-4 flex flex-wrap gap-3">
-						<Button disabled={step === "saving"} onClick={() => void issue()}>
-							{t("confirm")}
-						</Button>
-						<Button variant="outline" disabled={step === "saving"} onClick={() => setStep("edit")}>
-							{t("edit")}
-						</Button>
+						<label className="block text-sm font-semibold" htmlFor="certificate-name">
+							{t("nameLabel")}
+						</label>
+						<div className="mt-1.5 flex flex-wrap gap-3">
+							<input
+								id="certificate-name"
+								value={raw}
+								onChange={(event) => {
+									setRaw(event.target.value);
+									setError(null);
+								}}
+								maxLength={80}
+								autoComplete="name"
+								autoCapitalize="words"
+								spellCheck={false}
+								placeholder={t("namePlaceholder")}
+								aria-invalid={error === "invalid"}
+								aria-describedby="certificate-name-hint"
+								className="h-11 min-w-0 flex-1 basis-[260px] rounded-control border border-border-strong bg-surface px-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+							/>
+							<Button type="submit" size="lg" variant="accent">
+								{t("continue")}
+							</Button>
+						</div>
+						<p
+							id="certificate-name-hint"
+							role={error === null ? undefined : "alert"}
+							className={`mt-2 text-sm ${error === null ? "text-fg-muted" : "text-danger"}`}
+						>
+							{t(error === "invalid" ? "nameInvalid" : error === "failed" ? "failed" : "nameHint")}
+						</p>
+					</form>
+				) : (
+					<div className="mt-3 rounded-control bg-warning-tint px-4 py-4">
+						<p className="text-xl font-bold">{name}</p>
+						<p className="mt-1 text-warning">{t("confirmText")}</p>
+						<div className="mt-4 flex flex-wrap gap-3">
+							<Button variant="accent" disabled={step === "saving"} onClick={() => void issue()}>
+								{t("confirm")}
+							</Button>
+							<Button variant="outline" disabled={step === "saving"} onClick={() => setStep("edit")}>
+								{t("edit")}
+							</Button>
+						</div>
 					</div>
-				</div>
-			)}
-
-			<div className="mt-5">
-				<CertificateSvg content={content} theme={theme} label={t("preview")} />
+				)}
 			</div>
+			<CertificateSvg content={content} theme={theme} label={t("preview")} />
 		</Panel>
 	);
 }

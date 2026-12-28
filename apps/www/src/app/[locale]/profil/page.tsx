@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Container } from "@binary/ui";
+import { EXAM_SUBJECT, ExamCard } from "@/features/exam";
 import { ProfileView } from "@/features/profile";
 import { apiLangOf, type Locale } from "@/shared/i18n/locales";
 
@@ -32,7 +33,9 @@ export default async function ProfilePage({ params }: PageProps) {
 
 	return (
 		<Container className="py-9">
-			<ProfileView apiLang={apiLangOf(locale)} />
+			<ProfileView apiLang={apiLangOf(locale)}>
+				<ExamCard subject={EXAM_SUBJECT} hideUntilStarted />
+			</ProfileView>
 		</Container>
 	);
 }
