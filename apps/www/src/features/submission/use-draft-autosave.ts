@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { submissionsApi, type DraftDto } from "@binary/api";
+import { submissionsApi, type DraftDto, type ProblemTarget } from "@binary/api";
 import { getFreshAccessTokenSync, withFreshToken } from "@binary/session";
 import { autosaveStatus, isTransient, onPageHide, SaveQueue, type AutosaveStatus } from "@/shared/autosave";
 import {
 	markLocalDraftSynced,
 	readLocalDraft,
 	writeLocalDraft,
+	type DraftScope,
 	type LocalDraft,
 } from "./local-drafts";
 
@@ -113,12 +114,12 @@ export function chooseRestore(
 }
 
 export function useDraftAutosave({
-	slug,
-	problemId,
+	target,
+	scope,
 	userId,
 }: {
-	slug: string;
-	problemId: number;
+	target: ProblemTarget;
+	scope: DraftScope;
 	userId: number | null;
 }) {
 	const [status, setStatus] = useState<AutosaveStatus>("idle");
@@ -151,18 +152,18 @@ export function useDraftAutosave({
 			synced: known?.code === pending.code,
 			...(known ? { base: known.at } : {}),
 		};
-		localOk.current = writeLocalDraft(userId, problemId, pending.language, draft);
+		localOk.current = writeLocalDraft(userId, scope, pending.language, draft);
 		refreshStatus();
-	}, [problemId, refreshStatus, userId]);
+	}, [scope, refreshStatus, userId]);
 
 	/** Serverga yetib borgan kodni ikkala tomonda belgilash. */
 	const recordSaved = useCallback(
 		(sent: Pending, at: number) => {
 			if (userId === null) return;
 			serverState.current.set(sent.language, { code: sent.code, at });
-			markLocalDraftSynced(userId, problemId, sent.language, sent.code, at);
+			markLocalDraftSynced(userId, scope, sent.language, sent.code, at);
 		},
-		[problemId, userId],
+		[scope, userId],
 	);
 
 	// Navbat masalaga bog'langan: kutib qolgan kod boshqa masalaga ketmasin.
@@ -177,7 +178,7 @@ export function useDraftAutosave({
 					try {
 						const saved = await withFreshToken((token) =>
 							submissionsApi.saveDraft(
-								slug,
+								target,
 								{ language: pending.language, sourceCode: pending.code },
 								{ token },
 							),
@@ -192,7 +193,7 @@ export function useDraftAutosave({
 					}
 				},
 			}),
-		[recordSaved, refreshStatus, slug],
+		[recordSaved, refreshStatus, target],
 	);
 
 	/** Muharrirdagi har o'zgarish shu yerga keladi. */
@@ -237,9 +238,9 @@ export function useDraftAutosave({
 	const draftFor = useCallback(
 		(language: string): ResolvedDraft | null => {
 			if (userId === null) return null;
-			return resolveDraft(readLocalDraft(userId, problemId, language), serverState.current.get(language));
+			return resolveDraft(readLocalDraft(userId, scope, language), serverState.current.get(language));
 		},
-		[problemId, userId],
+		[scope, userId],
 	);
 
 	/*
@@ -260,7 +261,7 @@ export function useDraftAutosave({
 			if (token === null || pending === null) return;
 
 			submissionsApi
-				.saveDraft(slug, { language: pending.language, sourceCode: pending.code }, { token, keepalive: true })
+				.saveDraft(target, { language: pending.language, sourceCode: pending.code }, { token, keepalive: true })
 				// Sahifa bfcache'dan qaytsa holat to'g'ri bo'lsin.
 				.then((saved) => recordSaved(pending, saved.updated_at))
 				.catch(() => {
@@ -275,7 +276,7 @@ export function useDraftAutosave({
 			onHide();
 			queue.stopTimer();
 		};
-	}, [queue, recordSaved, slug, userId, writeLocal]);
+	}, [queue, recordSaved, target, userId, writeLocal]);
 
 	return { status, schedule, push, flush, rememberServer, draftFor };
 }

@@ -65,5 +65,7 @@ export const routing = defineRouting({
 		"/kirish": "/kirish",
 		"/profil": "/profil",
 		"/charxlash": "/charxlash",
+		"/imtihon/[subject]": "/imtihon/[subject]",
+		"/imtihon/[subject]/[slug]": "/imtihon/[subject]/[slug]",
 	},
 });

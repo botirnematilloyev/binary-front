@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { taxonomyApi, ApiError } from "@binary/api";
 import { Container } from "@binary/ui";
+import { ExamCard } from "@/features/exam";
 import { RoadmapView, SubjectTabs } from "@/features/roadmap";
 import { buildAlternates } from "@/shared/i18n/alternates";
 import { apiLangOf, type Locale } from "@/shared/i18n/locales";
@@ -63,6 +64,7 @@ export default async function RoadmapPage({ params, searchParams }: PageProps) {
 			 * Bo'lmasa, ichkaridagi holat (mijozda olingan progress)
 			 * eski fandan qolib ketardi.
 			 */}
+			<ExamCard key={`exam-${subject}`} subject={subject} />
 			<RoadmapView key={subject} initial={roadmap} apiLang={apiLang} />
 		</Container>
 	);

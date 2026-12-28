@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { themeInitScript } from "@binary/tokens";
 import { routing } from "@/i18n/routing";
 import { SessionProvider } from "@binary/session";
+import { ExamBanner, ExamProvider } from "@/features/exam";
 import { ReviewProvider } from "@/features/review";
 import { localeOf, LOCALES } from "@/shared/i18n/locales";
 import { BinarySnow } from "@/widgets/binary-snow";
@@ -137,8 +138,11 @@ export default async function LocaleLayout({
 					 */}
 					<SessionProvider>
 						<ReviewProvider>
-							<SiteHeader />
-							{children}
+							<ExamProvider>
+								<SiteHeader />
+								<ExamBanner />
+								{children}
+							</ExamProvider>
 						</ReviewProvider>
 					</SessionProvider>
 				</NextIntlClientProvider>

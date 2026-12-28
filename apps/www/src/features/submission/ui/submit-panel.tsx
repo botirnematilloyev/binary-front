@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { submissionsApi, type LanguageDto } from "@binary/api";
 import { Button, Panel } from "@binary/ui";
 import { useSession, withFreshToken } from "@binary/session";
+import { ActiveExamNotice, useExam } from "@/features/exam";
 import { ReviewAfterAccept, useReviews } from "@/features/review";
 import { markLocalDraftSynced, readLocalDrafts } from "../local-drafts";
 import { readPreferredLanguage, savePreferredLanguage } from "../preferred-language";
@@ -57,6 +58,7 @@ export function SubmitPanel({
 	languages,
 	samples,
 	testCount,
+	exam,
 }: {
 	slug: string;
 	problemId: number;
@@ -71,13 +73,31 @@ export function SubmitPanel({
 	samples: { input: string; expected_output: string }[];
 	/** Jami testlar soni — tekshiruv holatini ko'rsatish uchun. */
 	testCount: number;
+	/**
+	 * Imtihon rejimi: kod shu imtihonga yuboriladi, eski yechim va
+	 * qoralamalar tiklanmaydi, tashqaridan nusxa qo'yib bo'lmaydi.
+	 */
+	exam?: { id: number; startedAt: number; onBlockedPaste: () => void; onJudged: () => void };
 }) {
 	const t = useTranslations("submission");
 	const tReview = useTranslations("review");
 	const format = useFormatter();
 	const { status: sessionStatus, user } = useSession();
-	const { state, submit, run } = useSubmission(slug);
-	const autosave = useDraftAutosave({ slug, problemId, userId: user?.id ?? null });
+	const examId = exam?.id;
+	const target = useMemo(
+		() => (examId === undefined ? slug : { slug, examId }),
+		[examId, slug],
+	);
+	const scope = examId === undefined ? problemId : (`exam${examId}-${problemId}` as const);
+	const { state, submit, run } = useSubmission(target);
+	const autosave = useDraftAutosave({ target, scope, userId: user?.id ?? null });
+
+	// Imtihon ketayotganda oddiy masala sahifasida muharrir o'rniga eslatma
+	// chiqadi: brauzerda saqlangan eski kod ko'rinib qolmasin.
+	const currentExam = useExam();
+	const { refresh: refreshExam } = currentExam;
+	const examReady = examId !== undefined || currentExam.status !== "loading";
+	const lockedByExam = examId === undefined && currentExam.exam !== null;
 
 	const [language, setLanguage] = useState(languages[0]?.code ?? "");
 	const [code, setCode] = useState("");
@@ -123,6 +143,10 @@ export function SubmitPanel({
 	// Bir xil yechim uchun ikki marta ortmasligi kerak: `state` obyekti
 	// polling davomida bir necha marta yangilanadi.
 	const lastFinalId = useRef<number | null>(null);
+	const onJudged = useRef(exam?.onJudged);
+	useEffect(() => {
+		onJudged.current = exam?.onJudged;
+	}, [exam?.onJudged]);
 	const lastCelebratedId = useRef<number | null>(null);
 	const [acceptedBurstId, setAcceptedBurstId] = useState<number | null>(null);
 
@@ -155,7 +179,14 @@ export function SubmitPanel({
 		if (lastFinalId.current === state.submission.id) return;
 		lastFinalId.current = state.submission.id;
 		setHistoryKey((n) => n + 1);
+		onJudged.current?.();
 	}, [state]);
+
+	// Imtihon boshqa tabda boshlangan yoki vaqti tugagan: holat yangilansin.
+	useEffect(() => {
+		if (state.phase !== "error") return;
+		if (state.code === "examInProgress" || state.code === "examOver") void refreshExam();
+	}, [refreshExam, state]);
 
 	useEffect(() => {
 		if (state.phase !== "final" || state.kind !== "submit") return;
@@ -199,13 +230,14 @@ export function SubmitPanel({
 	const userId = user?.id ?? null;
 	useEffect(() => {
 		if (sessionStatus !== "authenticated" || userId === null || !reviewsLoaded) return;
+		if (!examReady || lockedByExam) return;
 
 		const dueAt = reviews.due.get(problemId);
-		if (dueAt !== undefined) reviewSince.current ??= dueAt * 1000;
+		if (examId === undefined && dueAt !== undefined) reviewSince.current ??= dueAt * 1000;
 
 		let cancelled = false;
 
-		const local = readLocalDrafts(userId, problemId);
+		const local = readLocalDrafts(userId, scope);
 		const localOnly = new Map<string, ResolvedDraft>();
 		for (const [code, draft] of local) {
 			if (!languages.some((item) => item.code === code)) continue;
@@ -234,8 +266,9 @@ export function SubmitPanel({
 		 * ishlatiladi. Qoralama endpointi yo'q bo'lsa (backend hali
 		 * yangilanmagan) ham sahifa avvalgidek oxirgi yechimni tiklaydi.
 		 */
-		const draftsRequest = withFreshToken((token) => submissionsApi.listDrafts(slug, { token }));
-		const lastRequest = withFreshToken(async (token) => {
+		const draftsRequest = withFreshToken((token) => submissionsApi.listDrafts(target, { token }));
+		// Imtihonda oxirgi yechim so'ralmaydi: ro'yxatning boshida eskisi turadi.
+		const lastRequest = examId !== undefined ? Promise.resolve(null) : withFreshToken(async (token) => {
 			const list = await submissionsApi.listSubmissions({ problemId, perPage: 1 }, { token });
 			const last = list.submissions[0];
 			if (last === undefined) return null;
@@ -257,7 +290,7 @@ export function SubmitPanel({
 				// Yopilishda `keepalive` bilan yetib borgan, lekin javobini
 				// sahifa ko'rmay qolgan kod: serverda bor, belgisi yo'q.
 				if (stored && !stored.synced && remote?.source_code === stored.code) {
-					markLocalDraftSynced(userId, problemId, code, stored.code, remote.updated_at);
+					markLocalDraftSynced(userId, scope, code, stored.code, remote.updated_at);
 				}
 				const draft = resolveDraft(
 					local.get(code) ?? null,
@@ -290,7 +323,7 @@ export function SubmitPanel({
 		// `autosave` metodlari barqaror; `languages` server props'dan keladi.
 		// `reviews.due` ataylab yo'q: u yechimdan keyin yangilanadi, kod esa
 		// faqat sahifa ochilganda tiklanadi.
-	}, [problemId, reviewsLoaded, sessionStatus, slug, userId]);
+	}, [examId, examReady, lockedByExam, problemId, reviewsLoaded, scope, sessionStatus, target, userId]);
 
 	const busy = state.phase === "submitting" || state.phase === "watching";
 
@@ -333,6 +366,8 @@ export function SubmitPanel({
 			</Panel>
 		);
 	}
+
+	if (lockedByExam && currentExam.exam !== null) return <ActiveExamNotice exam={currentExam.exam} />;
 
 	return (
 		<section className="flex flex-col gap-3">
@@ -385,6 +420,7 @@ export function SubmitPanel({
 					}}
 					language={language}
 					disabled={busy}
+					{...(exam ? { onBlockedPaste: exam.onBlockedPaste } : {})}
 				/>
 			</div>
 
@@ -607,7 +643,8 @@ export function SubmitPanel({
 									: t("submitRunScope")
 							}
 						/>
-						{state.phase === "final" &&
+						{exam === undefined &&
+							state.phase === "final" &&
 							state.kind === "submit" &&
 							state.submission.verdict === "accepted" && (
 								<ReviewAfterAccept
@@ -627,6 +664,7 @@ export function SubmitPanel({
 				<SubmissionHistory
 					problemId={problemId}
 					reloadKey={historyKey}
+					{...(exam ? { since: exam.startedAt } : {})}
 					onLoadCode={(next, languageCode) => {
 						/*
 						 * Yozib turgan kodni SO'RAMASDAN bosib o'tmaymiz.

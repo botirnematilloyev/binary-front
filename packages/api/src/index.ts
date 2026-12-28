@@ -22,6 +22,7 @@ export * as adminUsersApi from "./resources/admin-users";
 export * as taxonomyApi from "./resources/taxonomy";
 export * as submissionsApi from "./resources/submissions";
 export * as reviewsApi from "./resources/reviews";
+export * as examsApi from "./resources/exams";
 export * as boardsApi from "./resources/boards";
 export * as leaderboardApi from "./resources/leaderboard";
 export * as authApi from "./resources/auth";
@@ -70,6 +71,7 @@ export type {
 export type {
 	ActivityDto,
 	DraftDto,
+	ProblemTarget,
 	LanguageDto,
 	StatsDto,
 	SubmissionDto,
@@ -78,6 +80,8 @@ export type {
 } from "./resources/submissions";
 
 export type { ReviewDto, ReviewSummaryDto } from "./resources/reviews";
+
+export type { ExamDto, ExamOverviewDto } from "./resources/exams";
 
 export type { BoardDto } from "./resources/boards";
 

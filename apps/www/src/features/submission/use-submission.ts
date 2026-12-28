@@ -5,6 +5,7 @@ import {
 	ApiError,
 	ApiTransportError,
 	submissionsApi,
+	type ProblemTarget,
 	type SubmissionDto,
 } from "@binary/api";
 import { SessionExpiredError, useSession, withFreshToken } from "@binary/session";
@@ -22,6 +23,8 @@ export type SubmitErrorCode =
 	| "tooManyPending"
 	| "noSampleTests"
 	| "loginRequired"
+	| "examInProgress"
+	| "examOver"
 	| "genericError";
 
 /**
@@ -63,7 +66,7 @@ export type SubmitState =
 const POLL_DELAYS_MS = [800, 1000, 1300, 1700, 2200, 2800];
 const POLL_MAX_MS = 90_000;
 
-export function useSubmission(slug: string) {
+export function useSubmission(target: ProblemTarget) {
 	const { status: sessionStatus } = useSession();
 	const [state, setState] = useState<SubmitState>({ phase: "idle" });
 
@@ -176,17 +179,17 @@ export function useSubmission(slug: string) {
 	const submit = useCallback(
 		(language: string, sourceCode: string) =>
 			start("submit", (token) =>
-				submissionsApi.submit(slug, { language, sourceCode }, { token }),
+				submissionsApi.submit(target, { language, sourceCode }, { token }),
 			),
-		[slug, start],
+		[start, target],
 	);
 
 	const run = useCallback(
 		(language: string, sourceCode: string, customInputs?: string[]) =>
 			start(customInputs === undefined ? "runSamples" : "runCustom", (token) =>
-				submissionsApi.run(slug, { language, sourceCode, customInputs }, { token }),
+				submissionsApi.run(target, { language, sourceCode, customInputs }, { token }),
 			),
-		[slug, start],
+		[start, target],
 	);
 
 	const reset = useCallback(() => {
@@ -209,6 +212,8 @@ function codeFor(cause: unknown): SubmitErrorCode {
 		// oldindan tekshiramiz, shuning uchun bu yerga kelgan 413 amalda
 		// har doim kod haqida bo'ladi.
 		if (cause.status === 413) return "tooLarge";
+		if (cause.status === 423) return "examInProgress";
+		if (cause.status === 409) return "examOver";
 		if (cause.status === 422) return "noSampleTests";
 		if (cause.status === 429) return "tooManyPending";
 		if (cause.status === 401) return "loginRequired";

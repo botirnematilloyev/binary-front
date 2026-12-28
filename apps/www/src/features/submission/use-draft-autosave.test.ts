@@ -28,7 +28,7 @@ let root: Root;
 let hook: ReturnType<typeof useDraftAutosave>;
 
 function Host({ userId }: { userId: number | null }) {
-	hook = useDraftAutosave({ slug: "a", problemId: 1, userId });
+	hook = useDraftAutosave({ target: "a", scope: 1, userId });
 	return null;
 }
 

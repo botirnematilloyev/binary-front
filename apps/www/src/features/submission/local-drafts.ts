@@ -18,6 +18,9 @@
 const PREFIX = "binary.draft.v1:";
 const MAX_DRAFTS = 50;
 
+/** Masala id'si yoki imtihon ichidagi masala — ularning qoralamasi alohida. */
+export type DraftScope = number | `exam${number}-${number}`;
+
 export interface LocalDraft {
 	code: string;
 	/** Unix millisekund, mijoz soati bilan. */
@@ -32,8 +35,8 @@ export interface LocalDraft {
 	base?: number;
 }
 
-function keyOf(userId: number, problemId: number, language: string): string {
-	return `${PREFIX}${userId}:${problemId}:${language}`;
+function keyOf(userId: number, scope: DraftScope, language: string): string {
+	return `${PREFIX}${userId}:${scope}:${language}`;
 }
 
 function parse(raw: string | null): LocalDraft | null {
@@ -62,18 +65,18 @@ function parse(raw: string | null): LocalDraft | null {
 	return null;
 }
 
-export function readLocalDraft(userId: number, problemId: number, language: string): LocalDraft | null {
+export function readLocalDraft(userId: number, scope: DraftScope, language: string): LocalDraft | null {
 	try {
-		return parse(window.localStorage.getItem(keyOf(userId, problemId, language)));
+		return parse(window.localStorage.getItem(keyOf(userId, scope, language)));
 	} catch {
 		return null;
 	}
 }
 
 /** Masaladagi hamma tillar bo'yicha qoralamalar: `til → qoralama`. */
-export function readLocalDrafts(userId: number, problemId: number): Map<string, LocalDraft> {
+export function readLocalDrafts(userId: number, scope: DraftScope): Map<string, LocalDraft> {
 	const out = new Map<string, LocalDraft>();
-	const prefix = `${PREFIX}${userId}:${problemId}:`;
+	const prefix = `${PREFIX}${userId}:${scope}:`;
 	try {
 		const storage = window.localStorage;
 		for (let i = 0; i < storage.length; i++) {
@@ -90,11 +93,11 @@ export function readLocalDrafts(userId: number, problemId: number): Map<string, 
 
 export function writeLocalDraft(
 	userId: number,
-	problemId: number,
+	scope: DraftScope,
 	language: string,
 	draft: LocalDraft,
 ): boolean {
-	const key = keyOf(userId, problemId, language);
+	const key = keyOf(userId, scope, language);
 	const value = JSON.stringify(draft);
 	try {
 		const storage = window.localStorage;
@@ -117,14 +120,14 @@ export function writeLocalDraft(
 /** Kod serverga yetib borgach: faqat o'sha kod hali joyida bo'lsa belgilanadi. */
 export function markLocalDraftSynced(
 	userId: number,
-	problemId: number,
+	scope: DraftScope,
 	language: string,
 	code: string,
 	serverAt: number,
 ): void {
-	const current = readLocalDraft(userId, problemId, language);
+	const current = readLocalDraft(userId, scope, language);
 	if (current === null || current.code !== code) return;
-	writeLocalDraft(userId, problemId, language, { ...current, synced: true, base: serverAt });
+	writeLocalDraft(userId, scope, language, { ...current, synced: true, base: serverAt });
 }
 
 /** Eng eskilarini o'chirib, qoralamalar sonini `keep` taga tushiradi. */

@@ -1,7 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { usePathname } from "@/i18n/navigation";
 import { DEFAULT_LOCALE, localeOf, LOCALES, type Locale } from "@/shared/i18n/locales";
 
 /**
@@ -26,10 +26,10 @@ export function LanguageSwitcher() {
 	const t = useTranslations("language");
 	const active = useLocale() as Locale;
 
-	// next-intl'ning `usePathname` i til prefiksisiz yo'lni qaytaradi
-	// (`/masalalar/ikki-son`), ya'ni har til uchun prefiksni old qo'shish
-	// yetarli.
-	const pathname = usePathname();
+	// `next/navigation` dan: next-intl'ning `usePathname` i dinamik sahifada
+	// haqiqiy manzilni emas, qolipni qaytaradi (`/masalalar/[slug]`) va
+	// havola 404 ga olib borardi. Til prefiksi esa qo'lda olib tashlanadi.
+	const pathname = withoutLocale(usePathname(), active);
 
 	// `useSearchParams` ATAYLAB ishlatilmadi: u komponentni dinamik
 	// render'ga majburlaydi, komponent esa layout'da — ya'ni SAYTDAGI HAMMA
@@ -72,6 +72,12 @@ export function LanguageSwitcher() {
 			</ul>
 		</details>
 	);
+}
+
+function withoutLocale(pathname: string, locale: Locale): string {
+	const prefix = `/${locale}`;
+	if (pathname === prefix) return "/";
+	return pathname.startsWith(`${prefix}/`) ? pathname.slice(prefix.length) : pathname;
 }
 
 function hrefFor(segment: Locale, pathname: string): string {

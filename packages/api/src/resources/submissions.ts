@@ -93,12 +93,26 @@ export function listLanguages(options?: RequestOptions) {
 	return request("/languages", z.object({ languages: z.array(languageSchema) }), options);
 }
 
+/**
+ * Yechim qayerga ketadi: oddiy masala (slug) yoki imtihon ichidagi masala.
+ *
+ * Imtihon yo'llari serverda ham alohida: imtihon paytida oddiylari yopiq
+ * (423), ya'ni oldindan ochib qo'yilgan tabdan eski kod yuborib bo'lmaydi.
+ */
+export type ProblemTarget = string | { slug: string; examId: number };
+
+function problemPath(target: ProblemTarget): string {
+	return typeof target === "string"
+		? `/problems/${encodeURIComponent(target)}`
+		: `/exams/${target.examId}/problems/${encodeURIComponent(target.slug)}`;
+}
+
 export function submit(
-	slug: string,
+	target: ProblemTarget,
 	input: { language: string; sourceCode: string },
 	options: RequestOptions & { token: string },
 ) {
-	return request(`/problems/${encodeURIComponent(slug)}/submissions`, submissionSchema, {
+	return request(`${problemPath(target)}/submissions`, submissionSchema, {
 		...options,
 		method: "POST",
 		body: { language: input.language, source_code: input.sourceCode },
@@ -118,7 +132,7 @@ export function submit(
  * dastur), shuning uchun u tashlab yuborilmaydi.
  */
 export function run(
-	slug: string,
+	target: ProblemTarget,
 	input: {
 		language: string;
 		sourceCode: string;
@@ -126,7 +140,7 @@ export function run(
 	},
 	options: RequestOptions & { token: string },
 ) {
-	return request(`/problems/${encodeURIComponent(slug)}/run`, submissionSchema, {
+	return request(`${problemPath(target)}/run`, submissionSchema, {
 		...options,
 		method: "POST",
 		body: {
@@ -180,9 +194,9 @@ export const draftSchema = z.object({
 export type DraftDto = z.infer<typeof draftSchema>;
 
 /** Masaladagi hamma tillar bo'yicha qoralamalar, eng yangisi birinchi. */
-export function listDrafts(slug: string, options: RequestOptions & { token: string }) {
+export function listDrafts(target: ProblemTarget, options: RequestOptions & { token: string }) {
 	return request(
-		`/problems/${encodeURIComponent(slug)}/draft`,
+		`${problemPath(target)}/draft`,
 		z.object({ drafts: z.array(draftSchema) }),
 		{ cache: "no-store", ...options },
 	);
@@ -190,11 +204,11 @@ export function listDrafts(slug: string, options: RequestOptions & { token: stri
 
 /** PUT: takrorlash xavfsiz — bir xil kod ikki marta kelsa ham zarari yo'q. */
 export function saveDraft(
-	slug: string,
+	target: ProblemTarget,
 	input: { language: string; sourceCode: string },
 	options: RequestOptions & { token: string },
 ) {
-	return request(`/problems/${encodeURIComponent(slug)}/draft`, draftSchema, {
+	return request(`${problemPath(target)}/draft`, draftSchema, {
 		...options,
 		method: "PUT",
 		body: { language: input.language, source_code: input.sourceCode },

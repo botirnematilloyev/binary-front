@@ -4,6 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@binary/ui";
 import { useSession } from "@binary/session";
+import { useExam } from "@/features/exam";
 import { BoardPanel } from "@/features/board";
 
 interface Workspace {
@@ -15,7 +16,9 @@ const WorkspaceContext = createContext<Workspace | null>(null);
 
 function useUserId(): number | null {
 	const { status, user } = useSession();
-	return status === "authenticated" ? (user?.id ?? null) : null;
+	// Imtihon paytida doska yopiq: unda eski yechim g'oyasi bo'lishi mumkin.
+	const { exam } = useExam();
+	return status === "authenticated" && exam === null ? (user?.id ?? null) : null;
 }
 
 /**
