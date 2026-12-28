@@ -415,7 +415,6 @@
     "judging": "Your last solutions are being checked. The result will appear here.",
     "passed": "Congratulations, you passed the exam!",
     "resultPassed": "You solved {solved} of {total} problems.",
-    "certificateSoon": "Your certificate will appear on this page soon.",
     "resultFailed": "Last attempt: {solved} solved, {required} needed",
     "retryAt": "You can retake it after {date}.",
     "lockedTitle": "The exam unlocks once every problem is solved",
@@ -442,5 +441,30 @@
     "pasteBlocked": "You can't paste code from elsewhere during the exam. Write it yourself.",
     "close": "Close",
     "ended": "The exam is over. See your result on the exam page."
+  },
+  "certificate": {
+    "title": "Certificate",
+    "yours": "Your certificate",
+    "download": "Download PDF",
+    "publicPage": "Verification page",
+    "themeHint": "The PDF uses the site's current theme colours. Switch the theme to get another colour.",
+    "getTitle": "Get your certificate",
+    "nameLabel": "First and last name",
+    "namePlaceholder": "First Last",
+    "nameHint": "Write it in full, as in your ID document.",
+    "nameInvalid": "Write your first and last name in full: letters only, all in one alphabet.",
+    "failed": "That didn't work. Try again.",
+    "continue": "Continue",
+    "confirmText": "This name will go on the certificate. It can't be changed later, so check every letter.",
+    "confirm": "Correct, get the certificate",
+    "edit": "Edit",
+    "preview": "Certificate preview",
+    "valid": "Genuine certificate",
+    "invalid": "Not found",
+    "notFound": "No such certificate",
+    "notFoundHint": "Check the number. If it's correct, this certificate wasn't issued by binary.uz.",
+    "direction": "Track",
+    "issuedAt": "Issued on",
+    "compare": "The name and number on the certificate should match the ones shown here."
   }
 }

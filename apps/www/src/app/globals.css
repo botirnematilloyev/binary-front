@@ -11,6 +11,28 @@
  * build'ida yo'qoladi — dev'da ishlab, prodda buziladigan turdagi xato. */
 @source "../../../../packages/ui/src";
 
+/* Sertifikat ko'rinishi PDF bilan bir xil shriftda; faqat kerak bo'lganda yuklanadi. */
+@font-face {
+	font-family: "Certificate";
+	font-weight: 400;
+	src: url("/certificate/cert-400.ttf") format("truetype");
+}
+@font-face {
+	font-family: "Certificate";
+	font-weight: 600;
+	src: url("/certificate/cert-600.ttf") format("truetype");
+}
+@font-face {
+	font-family: "Certificate";
+	font-weight: 700;
+	src: url("/certificate/cert-700.ttf") format("truetype");
+}
+@font-face {
+	font-family: "Certificate";
+	font-weight: 800;
+	src: url("/certificate/cert-800.ttf") format("truetype");
+}
+
 @layer base {
 	body {
 		background-color: var(--color-canvas);

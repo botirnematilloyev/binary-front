@@ -81,7 +81,7 @@ export type {
 
 export type { ReviewDto, ReviewSummaryDto } from "./resources/reviews";
 
-export type { ExamDto, ExamOverviewDto } from "./resources/exams";
+export type { CertificateDto, ExamDto, ExamOverviewDto } from "./resources/exams";
 
 export type { BoardDto } from "./resources/boards";
 

@@ -415,7 +415,6 @@
     "judging": "Oxirgi yechimlaringiz tekshirilyapti. Natija shu yerda chiqadi.",
     "passed": "Tabriklaymiz, imtihondan o'tdingiz!",
     "resultPassed": "{total} ta masaladan {solved} tasini yechdingiz.",
-    "certificateSoon": "Sertifikat tez orada shu sahifada paydo bo'ladi.",
     "resultFailed": "Oldingi urinish: {solved} ta yechildi, {required} ta kerak edi",
     "retryAt": "{date} dan keyin qayta topshirishingiz mumkin.",
     "lockedTitle": "Imtihon hamma masala yechilgach ochiladi",
@@ -442,5 +441,30 @@
     "pasteBlocked": "Imtihonda boshqa joydan nusxa qo'yib bo'lmaydi. Kodni o'zingiz yozing.",
     "close": "Yopish",
     "ended": "Imtihon tugadi. Natija imtihon sahifasida."
+  },
+  "certificate": {
+    "title": "Sertifikat",
+    "yours": "Sertifikatingiz",
+    "download": "PDF yuklab olish",
+    "publicPage": "Tekshirish sahifasi",
+    "themeHint": "PDF rangi saytning hozirgi mavzusiga mos bo'ladi. Boshqa rang kerak bo'lsa, mavzuni almashtiring.",
+    "getTitle": "Sertifikatingizni oling",
+    "nameLabel": "Ism va familiya",
+    "namePlaceholder": "Ism Familiya",
+    "nameHint": "Hujjatingizdagidek, to'liq yozing.",
+    "nameInvalid": "Ism va familiyani to'liq yozing: faqat harflar, hammasi bitta alifboda.",
+    "failed": "Bajarilmadi. Qayta urinib ko'ring.",
+    "continue": "Davom etish",
+    "confirmText": "Sertifikatga shu ism yoziladi. Keyin o'zgartirib bo'lmaydi, har bir harfini tekshiring.",
+    "confirm": "To'g'ri, sertifikatni olish",
+    "edit": "Tahrirlash",
+    "preview": "Sertifikat ko'rinishi",
+    "valid": "Haqiqiy sertifikat",
+    "invalid": "Topilmadi",
+    "notFound": "Bunday sertifikat yo'q",
+    "notFoundHint": "Raqamni tekshirib ko'ring. To'g'ri yozilgan bo'lsa, bu sertifikat binary.uz tomonidan berilmagan.",
+    "direction": "Yo'nalish",
+    "issuedAt": "Berilgan sana",
+    "compare": "Sertifikatdagi ism va raqam shu yerdagi bilan bir xil bo'lishi kerak."
   }
 }

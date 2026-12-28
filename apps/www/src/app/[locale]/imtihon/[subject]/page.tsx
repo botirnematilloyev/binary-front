@@ -29,7 +29,7 @@ export default async function ExamPage({ params }: PageProps) {
 		<Container className="py-9">
 			<p className="text-sm font-semibold text-fg-muted">{pickName(subject.name, apiLangOf(locale))}</p>
 			<h1 className="mb-6 text-[28px] font-bold">{t("title")}</h1>
-			<ExamView key={slug} subject={slug} />
+			<ExamView key={slug} subject={slug} subjectName={pickName(subject.name, "uz")} />
 		</Container>
 	);
 }

@@ -34,6 +34,17 @@ export const examSchema = z.object({
 
 export type ExamDto = z.infer<typeof examSchema>;
 
+const certificateSchema = z.object({
+	/** `FD-2026-00001` — o'zgarmaydi. */
+	number: z.string(),
+	full_name: z.string(),
+	/** Fan nomi: til → matn. */
+	subject: z.record(z.string(), z.string()),
+	issued_at: z.number().int(),
+});
+
+export type CertificateDto = z.infer<typeof certificateSchema>;
+
 const overviewSchema = z.object({
 	state: z.enum(["locked", "available", "cooldown", "active", "judging", "passed"]),
 	/** Fandagi masalalar: hammasi yechilgandagina imtihon ochiladi. */
@@ -53,6 +64,8 @@ const overviewSchema = z.object({
 			started_at: z.number().int(),
 		})
 		.nullable(),
+	/** O'tgan, lekin hali olinmagan bo'lsa — `null`. */
+	certificate: certificateSchema.nullable(),
 });
 
 export type ExamOverviewDto = z.infer<typeof overviewSchema>;
@@ -92,5 +105,22 @@ export function addExamEvent(id: number, type: "paste" | "leave", options: Autho
 		...options,
 		method: "POST",
 		body: { type },
+	});
+}
+
+/** Bir marta: ism keyin o'zgarmaydi. Olib bo'lingan bo'lsa — 409. */
+export function issueCertificate(subject: string, fullName: string, options: Authorized) {
+	return request(`/subjects/${encodeURIComponent(subject)}/certificate`, certificateSchema, {
+		...options,
+		method: "POST",
+		body: { full_name: fullName },
+	});
+}
+
+/** Ochiq tekshiruv — tokensiz. */
+export function getCertificate(number: string, options?: RequestOptions) {
+	return request(`/certificates/${encodeURIComponent(number)}`, certificateSchema, {
+		cache: "no-store",
+		...options,
 	});
 }

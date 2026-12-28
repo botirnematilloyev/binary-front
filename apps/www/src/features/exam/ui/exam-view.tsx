@@ -5,6 +5,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { ApiError, examsApi, type ExamOverviewDto } from "@binary/api";
 import { useSession, withFreshToken } from "@binary/session";
 import { Badge, Button, buttonClass, Panel } from "@binary/ui";
+import { CertificatePanel } from "@/features/certificate";
 import { Link, useRouter } from "@/i18n/navigation";
 import { apiLangOf, type Locale } from "@/shared/i18n/locales";
 import type { SyncedExam } from "../clock";
@@ -20,7 +21,7 @@ type State =
 const JUDGING_POLL_MS = 4_000;
 
 /** Imtihon sahifasi: shartlar, boshlash, ketayotgan imtihon va natija. */
-export function ExamView({ subject }: { subject: string }) {
+export function ExamView({ subject, subjectName }: { subject: string; subjectName: string }) {
 	const t = useTranslations("exam");
 	const { status: sessionStatus } = useSession();
 	const { synced, status: examStatus } = useExam();
@@ -84,10 +85,25 @@ export function ExamView({ subject }: { subject: string }) {
 	if (state.phase === "loading" || examStatus === "loading") {
 		return <Panel className="h-64 animate-pulse bg-surface-subtle" />;
 	}
-	return <Overview subject={subject} overview={state.overview} />;
+	return <Overview
+			subject={subject}
+			subjectName={subjectName}
+			overview={state.overview}
+			onChanged={() => void load()}
+		/>;
 }
 
-function Overview({ subject, overview }: { subject: string; overview: ExamOverviewDto }) {
+function Overview({
+	subject,
+	subjectName,
+	overview,
+	onChanged,
+}: {
+	subject: string;
+	subjectName: string;
+	overview: ExamOverviewDto;
+	onChanged: () => void;
+}) {
 	const t = useTranslations("exam");
 	const format = useFormatter();
 	const last = overview.last_exam;
@@ -102,13 +118,20 @@ function Overview({ subject, overview }: { subject: string; overview: ExamOvervi
 	}
 	if (overview.state === "passed") {
 		return (
-			<Panel className="border-success px-5 py-6">
-				<h2 className="text-lg font-bold text-success">{t("passed")}</h2>
-				<p className="mt-1 text-fg-secondary">
-					{t("resultPassed", { solved: last?.solved ?? 0, total: overview.problem_count })}
-				</p>
-				<p className="mt-3 text-fg-secondary">{t("certificateSoon")}</p>
-			</Panel>
+			<div className="flex flex-col gap-5">
+				<Panel className="border-success px-5 py-5">
+					<h2 className="text-lg font-bold text-success">{t("passed")}</h2>
+					<p className="mt-1 text-fg-secondary">
+						{t("resultPassed", { solved: last?.solved ?? 0, total: overview.problem_count })}
+					</p>
+				</Panel>
+				<CertificatePanel
+					subject={subject}
+					subjectName={subjectName}
+					issued={overview.certificate}
+					onChanged={onChanged}
+				/>
+			</div>
 		);
 	}
 
