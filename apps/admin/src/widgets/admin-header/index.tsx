@@ -22,6 +22,7 @@ const NAV: { href: Route; label: string; adminOnly?: boolean }[] = [
 	{ href: "/", label: "Masalalar" },
 	{ href: "/mavzular", label: "Mavzular" },
 	{ href: "/foydalanuvchilar", label: "Foydalanuvchilar", adminOnly: true },
+	{ href: "/imtihonlar", label: "Imtihonlar", adminOnly: true },
 ];
 
 export function AdminHeader() {

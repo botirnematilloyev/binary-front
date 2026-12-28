@@ -19,6 +19,7 @@ export * as problemsApi from "./resources/problems";
 export * as adminProblemsApi from "./resources/admin-problems";
 export * as adminTopicsApi from "./resources/admin-topics";
 export * as adminUsersApi from "./resources/admin-users";
+export * as adminExamsApi from "./resources/admin-exams";
 export * as taxonomyApi from "./resources/taxonomy";
 export * as submissionsApi from "./resources/submissions";
 export * as reviewsApi from "./resources/reviews";
@@ -80,6 +81,8 @@ export type {
 } from "./resources/submissions";
 
 export type { ReviewDto, ReviewSummaryDto } from "./resources/reviews";
+
+export type { AdminExamDetailDto, AdminExamDto, ExamStatus } from "./resources/admin-exams";
 
 export type { CertificateDto, ExamDto, ExamOverviewDto } from "./resources/exams";
 

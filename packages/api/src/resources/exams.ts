@@ -5,13 +5,13 @@ import { query, request, type RequestOptions } from "../http";
  * Sertifikat imtihoni: har mavzudan bittadan masala, cheklangan vaqtda.
  * Yechim yuborish va qoralamalar — `submissionsApi` da, `examId` bilan.
  */
-const statusSchema = z.enum(["active", "judging", "passed", "failed"]);
+export const examStatusSchema = z.enum(["active", "judging", "passed", "failed"]);
 
 export const examSchema = z.object({
 	id: z.number().int(),
 	/** Fan slug'i. */
 	subject: z.string(),
-	status: statusSchema,
+	status: examStatusSchema,
 	/** O'tish uchun kerakli masalalar soni. */
 	required: z.number().int(),
 	solved: z.number().int(),
@@ -34,8 +34,8 @@ export const examSchema = z.object({
 
 export type ExamDto = z.infer<typeof examSchema>;
 
-const certificateSchema = z.object({
-	/** `FD-2026-00001` — o'zgarmaydi. */
+export const certificateSchema = z.object({
+	/** `FD-K7QX-9M2T-4HWP` — tasodifiy, o'zgarmaydi. */
 	number: z.string(),
 	full_name: z.string(),
 	/** Fan nomi: til → matn. */
@@ -58,7 +58,7 @@ const overviewSchema = z.object({
 	last_exam: z
 		.object({
 			id: z.number().int(),
-			status: statusSchema,
+			status: examStatusSchema,
 			solved: z.number().int(),
 			required: z.number().int(),
 			started_at: z.number().int(),
