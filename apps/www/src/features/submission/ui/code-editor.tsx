@@ -1,12 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { cpp } from "@codemirror/lang-cpp";
 import { go } from "@codemirror/lang-go";
 import { python } from "@codemirror/lang-python";
 import type { Extension } from "@codemirror/state";
 import { editorTheme } from "./editor-theme";
+import { pasteGuard } from "./paste-guard";
 
 /**
  * CodeMirror brauzerni talab qiladi (DOM, `window`), shuning uchun
@@ -40,16 +41,30 @@ export function CodeEditor({
 	onChange,
 	language,
 	disabled,
+	onBlockedPaste,
 }: {
 	value: string;
 	onChange: (next: string) => void;
 	language: string;
 	disabled?: boolean;
+	/**
+	 * Berilsa, muharrirga faqat o'zida yozilgan kodni qo'yish mumkin;
+	 * tashqaridan qo'yishga urinish rad etiladi va shu chaqiriladi.
+	 */
+	onBlockedPaste?: () => void;
 }) {
+	const blocked = useRef(onBlockedPaste);
+	useEffect(() => {
+		blocked.current = onBlockedPaste;
+	}, [onBlockedPaste]);
+	const guarded = onBlockedPaste !== undefined;
+
 	const extensions = useMemo(() => {
 		const build = LANGUAGE_EXTENSIONS[language];
-		return build ? [build()] : [];
-	}, [language]);
+		const out = build ? [build()] : [];
+		if (guarded) out.push(pasteGuard(() => blocked.current?.()));
+		return out;
+	}, [guarded, language]);
 
 	return (
 		<div className="h-full overflow-hidden rounded-card border border-border-strong bg-surface">

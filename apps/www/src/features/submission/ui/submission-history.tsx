@@ -33,9 +33,12 @@ type State =
 export function SubmissionHistory({
 	problemId,
 	reloadKey,
+	since = 0,
 	onLoadCode,
 }: {
 	problemId: number;
+	/** Shu vaqtdan (Unix sekund) oldingilari ko'rsatilmaydi — imtihon uchun. */
+	since?: number;
 	reloadKey: number;
 	/**
 	 * Kodni muharrirga yuklash. Panel o'zi hal qiladi — u yerda
@@ -108,11 +111,11 @@ export function SubmissionHistory({
 			const result = await withFreshToken((token) =>
 				submissionsApi.listSubmissions({ problemId, perPage: PER_PAGE }, { token }),
 			);
-			setState({ phase: "ready", items: result.submissions });
+			setState({ phase: "ready", items: result.submissions.filter((item) => item.created_at >= since) });
 		} catch {
 			setState({ phase: "error" });
 		}
-	}, [problemId]);
+	}, [problemId, since]);
 
 	useEffect(() => {
 		if (sessionStatus !== "authenticated") return;
