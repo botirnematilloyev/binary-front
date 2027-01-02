@@ -57,6 +57,8 @@ export interface ListAdminProblemsParams {
 	page?: number | undefined;
 	perPage?: number | undefined;
 	subjectId?: number | undefined;
+	topicId?: number | undefined;
+	difficulty?: Difficulty | undefined;
 	/** Ochiq katalogdan farqli: bu yerda holat bo'yicha filtr MUMKIN. */
 	status?: "draft" | "published" | "archived" | undefined;
 	/** Slug va barcha tillardagi sarlavhalar bo'yicha qidiruv. */
@@ -69,6 +71,8 @@ export function list(params: ListAdminProblemsParams, options: RequestOptions & 
 		page: params.page,
 		per_page: params.perPage,
 		subject_id: params.subjectId,
+		topic_id: params.topicId,
+		difficulty: params.difficulty,
 		status: params.status,
 		q: params.query,
 		lang: params.lang,
